@@ -2,3 +2,5 @@
 .claude/
 make_icons.py
 serve.py
+node_modules/
+docs/reference/brief-*.md

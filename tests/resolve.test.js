@@ -1,0 +1,288 @@
+// @ts-check
+import { describe, it, expect } from 'vitest';
+import { LADDERS, WEEKS, WEEK_ORDER } from '../program/data.js';
+import { FUEL_RULES } from '../program/reference.js';
+import { resolveExercise, resolveWeek, moveUpText, tickLabel } from '../program/resolve.js';
+
+/** @typedef {import('../program/types').Levels} Levels */
+
+const lv = (/** @type {number} */ df, /** @type {number} */ pu, /** @type {number} */ push, roller = 1) => /** @type {Levels} */ ({ df, pu, push, roller });
+const ladder = (/** @type {'df'|'pu'|'push'|'roller'} */ key, /** @type {'dragonFlag'|'heavyPull'|'explosivePull'|'volumeBlock'|'mainPush'|'abRoller'} */ variant, sets = 4) =>
+  /** @type {import('../program/types').ExerciseSpec} */ ({ kind: 'ladder', ladder: key, variant, sets });
+
+describe('resolveExercise: fixed', () => {
+  it('returns the stored values untouched', () => {
+    const spec = { kind: /** @type {const} */ ('fixed'), name: 'Dead hang', sets: 2, dose: '2 × 30 s', rest: '45 s', cue: 'Shoulders active, ribs down.' };
+    expect(resolveExercise(spec, lv(0, 0, 0))).toEqual({ name: 'Dead hang', sets: 2, dose: '2 × 30 s', rest: '45 s', cue: 'Shoulders active, ribs down.' });
+  });
+});
+
+describe('resolveExercise: dragon flag (Appendix A)', () => {
+  const expected = [
+    ['Lying tuck raises', '4 × 8–12 slow reps'],
+    ['Tuck dragon flag', '4 × 5–8 reps'],
+    ['Advanced tuck dragon flag', '4 × 4–6 reps'],
+    ['Single-leg dragon flag', '4 × 3–5 reps per leg'],
+    ['Straddle dragon flag', '4 × 3–5 reps'],
+    ['Full dragon flag negatives', '4 × 3–4 reps, 5–6 s lowering'],
+    ['Full dragon flag', '4 × 2–5 reps or 3–5 s holds'],
+  ];
+  it.each(expected.map((e, i) => [i, ...e]))('level %i', (i, name, dose) => {
+    const r = resolveExercise(ladder('df', 'dragonFlag'), lv(/** @type {number} */ (i), 0, 0));
+    expect(r.name).toBe(name);
+    expect(r.dose).toBe(dose);
+    expect(r.sets).toBe(4);
+    expect(r.rest).toBe('2 min');
+    expect(r.cue.length).toBeGreaterThan(10);
+  });
+  it('uses the session set count', () => {
+    expect(resolveExercise(ladder('df', 'dragonFlag', 5), lv(1, 0, 0)).dose).toBe('5 × 5–8 reps');
+  });
+});
+
+describe('resolveExercise: heavy pull', () => {
+  const expected = [
+    ['Eccentric pull-ups', '4 × 3 reps, 5 s lowering'],
+    ['Strict pull-ups', '4 × max − 2 reps'],
+    ['Strict pull-ups', '4 × max − 2 reps'],
+    ['Weighted pull-ups', '4 × 5 reps'],
+    ['Weighted ring pull-ups', '4 × 3–5 reps'],
+  ];
+  it.each(expected.map((e, i) => [i, ...e]))('level %i', (i, name, dose) => {
+    const r = resolveExercise(ladder('pu', 'heavyPull'), lv(0, /** @type {number} */ (i), 0));
+    expect(r.name).toBe(name);
+    expect(r.dose).toBe(dose);
+    expect(r.rest).toBe('2–3 min');
+  });
+});
+
+describe('resolveExercise: pull volume block', () => {
+  const expected = [
+    ['Ring rows, feet raised', 4, '4 × 10–12', '90 s'],
+    ['Pull-up EMOM', 8, '8 min, half your max reps', 'On the minute'],
+    ['Pull-up EMOM', 8, '8 min, half your max reps', 'On the minute'],
+    ['Pull-up EMOM', 10, '10 min, 5 reps', 'On the minute'],
+    ['Weighted pull-up EMOM', 10, '10 min, 4 reps', 'On the minute'],
+  ];
+  it.each(expected.map((e, i) => [i, ...e]))('level %i', (i, name, sets, dose, rest) => {
+    const spec = { kind: /** @type {const} */ ('ladder'), ladder: /** @type {const} */ ('pu'), variant: /** @type {const} */ ('volumeBlock') };
+    const r = resolveExercise(spec, lv(0, /** @type {number} */ (i), 0));
+    expect(r).toMatchObject({ name, sets, dose, rest });
+  });
+  it('ignores a passed-in set count', () => {
+    const spec = { kind: /** @type {const} */ ('ladder'), ladder: /** @type {const} */ ('pu'), variant: /** @type {const} */ ('volumeBlock'), sets: 99 };
+    expect(resolveExercise(spec, lv(0, 3, 0)).sets).toBe(10);
+  });
+});
+
+describe('resolveExercise: explosive pull', () => {
+  it('level 0 is jumping pull-ups at 90 s', () => {
+    expect(resolveExercise(ladder('pu', 'explosivePull'), lv(0, 0, 0))).toMatchObject({ name: 'Jumping pull-ups', dose: '4 × 5 reps', rest: '90 s' });
+  });
+  it.each([1, 2, 3, 4])('level %i is explosive pull-ups at 2 min', (i) => {
+    expect(resolveExercise(ladder('pu', 'explosivePull'), lv(0, i, 0))).toMatchObject({ name: 'Explosive pull-ups', dose: '4 × 3 reps', rest: '2 min' });
+  });
+});
+
+describe('resolveExercise: main push', () => {
+  const expected = [
+    ['Ring push-ups', '4 × 8–12'],
+    ['Ring push-ups, feet raised', '4 × 8–10'],
+    ['Ring dip negatives', '4 × 4–5 reps, 5 s lowering'],
+    ['Ring dips', '4 × 6–10'],
+    ['Weighted ring dips', '4 × 5–8'],
+  ];
+  it.each(expected.map((e, i) => [i, ...e]))('level %i', (i, name, dose) => {
+    const r = resolveExercise(ladder('push', 'mainPush'), lv(0, 0, /** @type {number} */ (i)));
+    expect(r.name).toBe(name);
+    expect(r.dose).toBe(dose);
+    expect(r.rest).toBe('2 min');
+  });
+});
+
+describe('ladders only affect their own exercises', () => {
+  it('changing pu leaves df and push exercises unchanged', () => {
+    const a = resolveWeek('standard', lv(1, 0, 3));
+    const b = resolveWeek('standard', lv(1, 4, 3));
+    a.sessions.forEach((s, si) =>
+      s.session.exercises.forEach((spec, ei) => {
+        const same = JSON.stringify(a.sessions[si].exercises[ei]) === JSON.stringify(b.sessions[si].exercises[ei]);
+        const isPu = spec.kind === 'ladder' && spec.ladder === 'pu';
+        expect(same).toBe(!isPu);
+      }),
+    );
+  });
+});
+
+describe('acceptance spot checks', () => {
+  it('pu = 0: standard pull volume block is ring rows with 4 ticks', () => {
+    const ex = resolveWeek('standard', lv(1, 0, 3)).sessions[3].exercises[1];
+    expect(ex.name).toBe('Ring rows, feet raised');
+    expect(ex.sets).toBe(4);
+  });
+  it('pu = 3: standard pull volume block is a 10 minute EMOM with 10 ticks', () => {
+    const ex = resolveWeek('standard', lv(1, 3, 3)).sessions[3].exercises[1];
+    expect(ex.name).toBe('Pull-up EMOM');
+    expect(ex.dose).toBe('10 min, 5 reps');
+    expect(ex.sets).toBe(10);
+  });
+});
+
+describe('every week resolves at every level combination', () => {
+  it('produces named exercises with at least one set and no undefined text', () => {
+    for (const week of WEEK_ORDER) {
+      for (let d = 0; d < LADDERS[0].steps.length; d++) {
+        for (let p = 0; p < LADDERS[1].steps.length; p++) {
+          for (let u = 0; u < LADDERS[2].steps.length; u++) {
+            for (let r = 0; r < LADDERS[3].steps.length; r++) {
+              for (const s of resolveWeek(week, lv(d, p, u, r)).sessions) {
+                for (const ex of s.exercises) {
+                  expect(ex.name).toBeTruthy();
+                  expect(ex.sets).toBeGreaterThan(0);
+                  expect(ex.dose).not.toMatch(/undefined|NaN/);
+                  expect(ex.cue).toBeTruthy();
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('week structure (rules that must survive)', () => {
+  it('has the five weeks in picker order with the expected session counts', () => {
+    expect(WEEK_ORDER).toEqual(['standard', 'lean', 'oncall', 'nights', 'deload']);
+    expect(WEEK_ORDER.map((k) => WEEKS[k].sessions.length)).toEqual([4, 3, 2, 1, 3]);
+  });
+  it('standard week: dragon flag three times, pulling twice', () => {
+    const all = WEEKS.standard.sessions.flatMap((s) => s.exercises);
+    expect(all.filter((e) => e.kind === 'ladder' && e.variant === 'dragonFlag')).toHaveLength(3);
+    // heavy pull in session 1, then explosive pull plus the volume block in session 4
+    expect(WEEKS.standard.sessions[0].exercises[0]).toMatchObject({ variant: 'heavyPull' });
+    expect(WEEKS.standard.sessions[3].exercises[0]).toMatchObject({ variant: 'explosivePull' });
+  });
+  it('lean week: two dragon flag and two pull exposures', () => {
+    const ex = WEEKS.lean.sessions.flatMap((s) => s.exercises);
+    expect(ex.filter((e) => e.kind === 'ladder' && e.variant === 'dragonFlag')).toHaveLength(2);
+    expect(ex.filter((e) => e.kind === 'ladder' && (e.variant === 'heavyPull' || e.variant === 'explosivePull'))).toHaveLength(2);
+  });
+  it('power sits first in standard sessions 2, 3 and 4', () => {
+    expect(WEEKS.standard.sessions[1].exercises[0]).toMatchObject({ name: 'Box jumps' });
+    expect(WEEKS.standard.sessions[2].exercises[0]).toMatchObject({ name: 'Clap push-ups' });
+    expect(WEEKS.standard.sessions[3].exercises[0]).toMatchObject({ kind: 'ladder', variant: 'explosivePull' });
+  });
+  it('only on call and nights have snacks', () => {
+    expect(WEEK_ORDER.filter((k) => WEEKS[k].snacks)).toEqual(['oncall', 'nights']);
+  });
+});
+
+describe('helpers', () => {
+  it('moveUpText', () => {
+    const df = LADDERS[0];
+    expect(moveUpText(df, 0)).toBe('Move up when you hit 4 × 12 with a 3 s lowering and a flat lower back.');
+    expect(moveUpText(df, 6)).toBe('You are here. Build reps and holds.');
+  });
+  it('tickLabel', () => {
+    expect(tickLabel({ name: 'Ring dips', sets: 4, dose: '', rest: '', cue: '' }, 1)).toBe('Ring dips, set 2 of 4');
+  });
+});
+
+describe('resolveExercise: main push serratus finish', () => {
+  it.each([0, 1])('level %i ends with the small extra push', (i) => {
+    expect(resolveExercise(ladder('push', 'mainPush'), lv(0, 0, i)).cue).toMatch(/Finish each rep with a small extra push so the shoulder blades spread\.$/);
+  });
+  it.each([2, 3, 4])('level %i has no extra push cue', (i) => {
+    expect(resolveExercise(ladder('push', 'mainPush'), lv(0, 0, i)).cue).not.toMatch(/extra push/);
+  });
+});
+
+describe('resolveExercise: ab roller (Appendix A)', () => {
+  const expected = [
+    ['Kneeling short-range rollouts', '3 × 10–12 reps'],
+    ['Kneeling full-range rollouts', '3 × 8–10 reps'],
+    ['Kneeling rollouts, 2 s pause at full stretch', '3 × 6–8 reps'],
+    ['Standing short-range rollouts', '3 × 5–8 reps'],
+    ['Standing full rollouts', '3 × 4–6 reps'],
+  ];
+  it.each(expected.map((e, i) => [i, ...e]))('level %i', (i, name, dose) => {
+    const r = resolveExercise(ladder('roller', 'abRoller', 3), lv(0, 0, 0, /** @type {number} */ (i)));
+    expect(r).toMatchObject({ name, dose, sets: 3, rest: '90 s' });
+    expect(r.cue).toMatch(/Finish each rep by pushing the floor away for 2 s so the shoulder blades spread\.$/);
+  });
+  it('matches the appendix cue text at level 0 and 3', () => {
+    expect(resolveExercise(ladder('roller', 'abRoller', 3), lv(0, 0, 0, 0)).cue).toBe(
+      "Roll out about arm's length. Ribs down, no lower back sag. Slow out, slow back. Finish each rep by pushing the floor away for 2 s so the shoulder blades spread.");
+    expect(resolveExercise(ladder('roller', 'abRoller', 3), lv(0, 0, 0, 3)).cue).toBe(
+      'Roll out about halfway from standing. Keep the body straight. Finish each rep by pushing the floor away for 2 s so the shoulder blades spread.');
+  });
+  it('changing roller only changes the roller exercises', () => {
+    const a = resolveWeek('standard', lv(1, 2, 3, 0));
+    const b = resolveWeek('standard', lv(1, 2, 3, 4));
+    a.sessions.forEach((s, si) =>
+      s.session.exercises.forEach((spec, ei) => {
+        const same = JSON.stringify(a.sessions[si].exercises[ei]) === JSON.stringify(b.sessions[si].exercises[ei]);
+        expect(same).toBe(!(spec.kind === 'ladder' && spec.ladder === 'roller'));
+      }),
+    );
+  });
+});
+
+describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
+  it('roller = 3: standard push-and-core roller is standing short-range with 3 ticks', () => {
+    const ex = resolveWeek('standard', lv(1, 2, 3, 3)).sessions[2].exercises[8];
+    expect(ex.name).toBe('Standing short-range rollouts');
+    expect(ex.sets).toBe(3);
+  });
+  it('roller = 0: it becomes kneeling short-range rollouts', () => {
+    expect(resolveWeek('standard', lv(1, 2, 3, 0)).sessions[2].exercises[8].name).toBe('Kneeling short-range rollouts');
+  });
+  it('roller replaces ring fallouts in standard and lean, and fallouts appear nowhere as an exercise', () => {
+    for (const k of WEEK_ORDER) {
+      for (const s of resolveWeek(k, lv(1, 2, 3)).sessions) for (const e of s.exercises) expect(e.name).not.toMatch(/fallout/i);
+    }
+    expect(WEEKS.standard.sessions[2].exercises.filter((e) => e.kind === 'ladder' && e.variant === 'abRoller')).toHaveLength(1);
+    expect(WEEKS.lean.sessions[2].exercises.filter((e) => e.kind === 'ladder' && e.variant === 'abRoller')).toHaveLength(1);
+    expect(WEEK_ORDER.filter((k) => WEEKS[k].sessions.flatMap((s) => s.exercises).some((e) => e.kind === 'ladder' && e.variant === 'abRoller'))).toEqual(['standard', 'lean']);
+  });
+  it('the ladder note keeps the ring fallouts fallback', () => {
+    expect(LADDERS.find((l) => l.key === 'roller')?.note).toBe('No roller to hand? Ring fallouts on your knees, 3 × 8–10, are the fallback.');
+  });
+  it('standard week has 24 direct core sets and the roller does not replace hollow rocks', () => {
+    const core = /dragon|rollout|leg raises|hollow body rocks|L-sit/i;
+    const sets = resolveWeek('standard', lv(1, 2, 3, 1)).sessions.flatMap((s) => s.exercises).filter((e) => core.test(e.name)).reduce((n, e) => n + e.sets, 0);
+    expect(sets).toBe(24);
+    expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Hollow body rocks')).toBe(true);
+  });
+  const OVERHEAD = 'Overhead ring triceps extension';
+  const names = (/** @type {import('../program/types').WeekKey} */ k) => WEEKS[k].sessions.flatMap((s) => s.exercises).map((e) => (e.kind === 'fixed' ? e.name : ''));
+  it('overhead extension is in the standard pull-volume day only', () => {
+    expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === OVERHEAD)).toBe(true);
+    for (const k of /** @type {const} */ (['lean', 'oncall', 'nights', 'deload'])) expect(names(k)).not.toContain(OVERHEAD);
+  });
+  it('skull crushers: push day, lean push/pull/core day and deload session 2, a gap from the overhead extension', () => {
+    expect(WEEKS.standard.sessions[2].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring skull crushers')).toBe(true);
+    expect(WEEKS.lean.sessions[2].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring skull crushers')).toBe(true);
+    expect(WEEKS.deload.sessions[1].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring skull crushers')).toBe(true);
+  });
+  it('the elbow warning is on the overhead extension, the standard notes and the tendons line', () => {
+    const ex = WEEKS.standard.sessions[3].exercises.find((e) => e.kind === 'fixed' && e.name === OVERHEAD);
+    expect(ex && ex.kind === 'fixed' && ex.cue).toMatch(/if your elbows ache, drop this one first\./);
+    expect(WEEKS.standard.notes).toContain('If your elbows start to ache, drop the overhead ring triceps extension first.');
+    expect(FUEL_RULES.find(([t]) => t === 'Tendons.')?.[1]).toMatch(/If your elbows ache, drop the overhead ring triceps extension first\.$/);
+  });
+  it('serratus: push-up plus on push days, scapular push-ups in pull-day warm-ups, nothing on legs day', () => {
+    const plus = (/** @type {import('../program/types').WeekKey} */ k, /** @type {number} */ si) => WEEKS[k].sessions[si].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring push-up plus');
+    expect(plus('standard', 2) && plus('lean', 2) && plus('deload', 1)).toBe(true);
+    expect(plus('standard', 1)).toBe(false);
+    expect(WEEKS.standard.sessions[1].warmUp).not.toMatch(/Scapular push-ups/);
+    for (const [k, si] of /** @type {const} */ ([['standard', 0], ['standard', 3], ['lean', 0], ['lean', 2], ['oncall', 0], ['nights', 0], ['deload', 0]])) {
+      expect(WEEKS[k].sessions[si].warmUp).toMatch(/Scapular push-ups 2 × 10: arms straight, push the floor away so the shoulder blades spread, then let them come back together\.$/);
+    }
+    expect(WEEKS.oncall.sessions[1].warmUp).not.toMatch(/Scapular push-ups/);
+  });
+  it('session lengths changed by the update', () => {
+    expect([WEEKS.standard.sessions[2].time, WEEKS.standard.sessions[3].time, WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['65 min', '55 min', '60 min', '40 min']);
+  });
+});

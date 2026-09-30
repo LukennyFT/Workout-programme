@@ -1,30 +1,10 @@
+// ARCHIVED: the previous Mon–Sun calisthenics + flexibility program.
+// Not linked from the app. Open it with index.html?legacy=1
+// Its saved data lives under the old `sets:` and `notes:` localStorage keys and is untouched.
 // React + hooks come from the UMD globals loaded in index.html
 const { useState, useEffect, useRef } = React;
 
-// --- Persistence shim ---------------------------------------------------
-// The component below expects a `window.storage` async key/value API.
-// In a normal browser that doesn't exist, so we back it with localStorage.
-// This is the ONLY addition to the original code; everything else is as-is.
-if (typeof window !== "undefined" && !window.storage) {
-  const LS = window.localStorage;
-  window.storage = {
-    async list(prefix) {
-      const keys = [];
-      for (let i = 0; i < LS.length; i++) {
-        const k = LS.key(i);
-        if (k && k.startsWith(prefix)) keys.push(k);
-      }
-      return { keys };
-    },
-    async get(key) {
-      const value = LS.getItem(key);
-      return value == null ? null : { value };
-    },
-    async set(key, value) { LS.setItem(key, value); },
-    async delete(key) { LS.removeItem(key); },
-  };
-}
-// ------------------------------------------------------------------------
+// window.storage now comes from /storage-shim.js (loaded by index.html).
 
 const days = [
   {

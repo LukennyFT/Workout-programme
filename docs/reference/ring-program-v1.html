@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ring program for a shift-work rota</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Hanken+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#EDF0F4; --surface:#F8F9FB; --ink:#0F1B33; --muted:#55627A; --line:#CBD2DE;
+  --accent:#2440C8; --on-accent:#FFFFFF; --wood:#A97A40; --soft:#DDE3EE;
+  --display:"Big Shoulders Display","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+  --body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0A1020; --surface:#121A2F; --ink:#E7ECF6; --muted:#9AA7C0; --line:#27324F;
+    --accent:#8299FF; --on-accent:#0A1020; --wood:#D2A468; --soft:#1B2643;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0A1020; --surface:#121A2F; --ink:#E7ECF6; --muted:#9AA7C0; --line:#27324F;
+  --accent:#8299FF; --on-accent:#0A1020; --wood:#D2A468; --soft:#1B2643;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:28px 20px 72px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1;margin:0;letter-spacing:.005em}
+h1{font-size:clamp(2.5rem,10vw,4.4rem)}
+h2{font-size:2rem;margin-bottom:12px}
+h3{font-size:1.45rem;font-weight:700}
+p{margin:0 0 12px;max-width:64ch}
+ul,ol{margin:0;padding:0}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+section{border-top:2px solid var(--ink);padding-top:22px;margin-top:44px}
+.muted{color:var(--muted)}
+
+/* hero */
+.hero{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.hero p{margin-top:16px;font-size:1.05rem}
+.rings{flex:0 0 auto;width:min(34vw,170px);height:auto;overflow:visible}
+.rings .strap{fill:var(--muted)}
+.rings .buckle{fill:var(--ink)}
+.rings .ring{fill:none;stroke:var(--wood);stroke-width:9}
+.rings .bar{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+.swing{transform-origin:0 0;animation:swing 2.6s ease-out 1 both}
+.swing.b{animation-delay:.18s}
+@keyframes swing{
+  0%{transform:rotate(0)}
+  18%{transform:rotate(7deg)}
+  42%{transform:rotate(-5deg)}
+  68%{transform:rotate(2.5deg)}
+  100%{transform:rotate(0)}
+}
+@media (prefers-reduced-motion:reduce){.swing{animation:none}}
+
+/* levels */
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.field label{display:block;font-weight:700;margin-bottom:4px}
+select{width:100%;padding:11px 12px;background:var(--surface);border:1.5px solid var(--line);border-radius:8px;min-height:44px}
+
+/* week picker */
+.picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px}
+.week-btn{text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;min-height:64px}
+.week-btn .t{display:block;font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1.05}
+.week-btn .m{display:block;font-size:.85rem;color:var(--muted);margin-top:2px}
+.week-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.week-btn[aria-pressed="true"] .m{color:inherit;opacity:.9}
+
+/* week panel */
+.panel{margin-top:26px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0}
+.facts div{min-width:0}
+.facts dt{font-size:.85rem;color:var(--muted)}
+.facts dd{margin:0;font-weight:700}
+.notes{list-style:none;margin:6px 0 20px}
+.notes li{padding:6px 0 6px 20px;position:relative;max-width:64ch}
+.notes li::before{content:"";position:absolute;left:0;top:.9em;width:9px;height:9px;border:2px solid var(--wood);border-radius:50%}
+
+/* sessions */
+.session{border-top:1.5px solid var(--line)}
+.session:last-of-type{border-bottom:1.5px solid var(--line)}
+.session summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;min-height:56px}
+.session summary::-webkit-details-marker{display:none}
+.session summary .name span{display:block;font-size:.9rem;color:var(--muted);font-family:var(--body);font-weight:400;margin-top:3px}
+.prog{font-family:var(--display);font-weight:800;font-size:1.3rem;white-space:nowrap;color:var(--muted)}
+.prog.full{color:var(--accent)}
+.session[open] summary{border-bottom:1.5px solid var(--line)}
+.warm{margin:14px 0 4px;color:var(--muted);max-width:64ch}
+.warm strong{color:var(--ink)}
+.half{margin:22px 0 2px;font-weight:700}
+.exlist{list-style:none}
+.ex{padding:14px 0;border-bottom:1px solid var(--line)}
+.ex:last-child{border-bottom:0}
+.ex-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.ex-name{font-weight:700}
+.ex-dose{font-family:var(--display);font-weight:800;font-size:1.25rem;white-space:nowrap}
+.ex-sub{font-size:.9rem;color:var(--muted);margin:2px 0 10px;max-width:64ch}
+.sets{display:flex;flex-wrap:wrap;gap:8px}
+.chip{width:40px;height:40px;border-radius:50%;border:3px solid var(--wood);background:transparent;font-weight:700;cursor:pointer;display:grid;place-items:center;padding:0}
+.chip[aria-checked="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.snacks{margin-top:22px}
+.snacks h3{margin-bottom:6px}
+.reset{margin-top:16px;background:none;border:1.5px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer;min-height:44px}
+
+/* block */
+.block{list-style:none;counter-reset:w}
+.block li{padding:14px 0 14px 54px;border-bottom:1px solid var(--line);position:relative}
+.block li::before{counter-increment:w;content:counter(w);position:absolute;left:0;top:10px;width:38px;height:38px;border-radius:50%;border:3px solid var(--wood);font-family:var(--display);font-weight:800;font-size:1.2rem;display:grid;place-items:center}
+.block strong{display:block}
+.rules{list-style:none}
+.rules li{padding:12px 0;border-bottom:1px solid var(--line);max-width:64ch}
+.rules strong{display:block}
+
+/* ladders */
+.ladders{display:grid;gap:26px}
+.ladder ol{list-style:none;margin-top:8px}
+.ladder li{padding:10px 12px;border-left:4px solid var(--line);margin-bottom:4px}
+.ladder li.here{border-left-color:var(--accent);background:var(--soft)}
+.ladder li b{display:block}
+.ladder li span{font-size:.9rem;color:var(--muted)}
+.ladder li.here span{color:var(--ink)}
+
+footer{margin-top:44px;font-size:.9rem;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+
+<header class="hero">
+  <div>
+    <h1>Ring program for a shift-work rota</h1>
+    <p>Five weekly programs built around a full dragon flag, more pull-ups, explosive power and lean muscle. Pick the week you actually have.</p>
+  </div>
+  <svg class="rings" viewBox="0 0 200 250" aria-hidden="true" focusable="false">
+    <line class="bar" x1="10" y1="10" x2="190" y2="10"/>
+    <g transform="translate(58 10)"><g class="swing">
+      <rect class="strap" x="-4" y="0" width="8" height="118"/>
+      <rect class="buckle" x="-7" y="70" width="14" height="16" rx="3"/>
+      <circle class="ring" cx="0" cy="152" r="32"/>
+    </g></g>
+    <g transform="translate(142 10)"><g class="swing b">
+      <rect class="strap" x="-4" y="0" width="8" height="118"/>
+      <rect class="buckle" x="-7" y="70" width="14" height="16" rx="3"/>
+      <circle class="ring" cx="0" cy="152" r="32"/>
+    </g></g>
+  </svg>
+</header>
+
+<section aria-labelledby="h-levels">
+  <h2 id="h-levels">Your current steps</h2>
+  <p class="muted">Choose the hardest step you can do with clean form. Every session below updates to match. Move up when the ladders further down say so.</p>
+  <div class="levels">
+    <div class="field"><label for="sel-df">Dragon flag</label><select id="sel-df"></select></div>
+    <div class="field"><label for="sel-pu">Pull-ups</label><select id="sel-pu"></select></div>
+    <div class="field"><label for="sel-push">Dips and push-ups</label><select id="sel-push"></select></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-week">
+  <h2 id="h-week">Pick your week</h2>
+  <div class="picker" id="picker" role="group" aria-label="Week type"></div>
+  <div class="panel" id="panel" aria-live="polite"></div>
+</section>
+
+<section aria-labelledby="h-block">
+  <h2 id="h-block">Four-week block</h2>
+  <p class="muted">Effort is measured in reps in reserve: two in reserve means you could have done two more clean reps.</p>
+  <ol class="block">
+    <li><strong>Base week</strong>Two reps in reserve. Use the lower end of each rep range and settle your working weights and steps.</li>
+    <li><strong>Add volume</strong>Two reps in reserve. Add a rep to each set, or a fifth set on pull-ups and dips.</li>
+    <li><strong>Push</strong>One rep in reserve on the last set. Aim for the top of every range. If you hit the top on every set in two sessions running, move up a step or add weight.</li>
+    <li><strong>Deload</strong>Use the deload week: same movements, about half the sets, three to four reps in reserve, no maximal attempts.</li>
+  </ol>
+  <p style="margin-top:14px">The block follows your training, not the calendar. If the rota gives you a lean, on-call or nights week, run it as maintenance and pick the block up at the same week afterwards. Deload after three hard weeks, or sooner if two sessions in a row go backwards.</p>
+</section>
+
+<section aria-labelledby="h-rota">
+  <h2 id="h-rota">Fitting it around the rota</h2>
+  <ul class="rules">
+    <li><strong>Choose the week on Sunday.</strong>Four free days: standard. Three: lean. A run of on-call long days: on call. A run of nights: nights. Third hard week done: deload.</li>
+    <li><strong>Sleep first.</strong>After a night shift, sleep before you train. With under six hours, skip jumps and dragon flag attempts and keep pulling and pushing at about two to three reps in reserve.</li>
+    <li><strong>Long days are not gym days.</strong>You cannot get to a gym mid-shift, so train on days off, short days, or the edges of a run. On long days, use the equipment-free ward snacks in the on-call and nights weeks.</li>
+    <li><strong>Protect your legs.</strong>Do the legs session at least a day before a run of ward shifts. Sore legs on a thirteen-hour day are not worth it.</li>
+    <li><strong>Do not make up missed sessions.</strong>Take the next session in the list. A missed session is not owed back.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-ladders">
+  <h2 id="h-ladders">Progressions</h2>
+  <p class="muted">Your current step is highlighted. Each entry says what to hit before moving up.</p>
+  <div class="ladders" id="ladders"></div>
+</section>
+
+<section aria-labelledby="h-fuel">
+  <h2 id="h-fuel">Fuel and recovery</h2>
+  <ul class="rules">
+    <li><strong>Building while staying lean.</strong>Eat around maintenance on rest days and slightly above it on training days. Aim for slow gain, roughly a quarter to half a kilo a month. If your waist grows faster than that, trim intake.</li>
+    <li><strong>Protein.</strong>1.6 to 2.2 g per kg of body weight across three or four meals. Keep tinned fish, yoghurt and protein bars in your locker for shifts.</li>
+    <li><strong>Creatine.</strong>3 to 5 g of creatine monohydrate daily is one of the best-supported supplements for strength and lean mass.</li>
+    <li><strong>Tendons.</strong>Jumps, dips and dragon flags load elbows, shoulders and Achilles. If a joint hurts, as opposed to muscle soreness, drop one step on that ladder for the week.</li>
+  </ul>
+</section>
+
+<footer>Ticks and steps are saved in this browser only.</footer>
+</main>
+
+<script>
+(function(){
+  /* ---------- progression ladders ---------- */
+  var DF=[
+    {n:'Lying tuck raises',d:'8–12 slow reps',note:'Lie on a bench and hold behind your head. Curl knees to chest and lift the hips, 3 s lowering, lower back stays flat.',up:'4 × 12 with a 3 s lowering and a flat lower back.'},
+    {n:'Tuck dragon flag',d:'5–8 reps',note:'Knees to chest, hips and lower back off the bench so only the shoulders touch. 3 s lowering.',up:'4 × 8 with the hips fully lifted and no swinging.'},
+    {n:'Advanced tuck dragon flag',d:'4–6 reps',note:'Open the hips so the thighs line up with the torso and the knees stay bent. Straight line from shoulders to hips.',up:'4 × 6 clean.'},
+    {n:'Single-leg dragon flag',d:'3–5 reps per leg',note:'One leg straight, the other tucked. Swap legs each set.',up:'4 × 5 on each leg.'},
+    {n:'Straddle dragon flag',d:'3–5 reps',note:'Both legs straight and wide. Keep the hips extended and do not pike.',up:'4 × 5 with straight legs.'},
+    {n:'Full dragon flag negatives',d:'3–4 reps, 5–6 s lowering',note:'Lift with a tuck, extend the legs, then lower the straight body slowly. Stop where the body starts to pike.',up:'5 × 4 with a 5 s lowering and a straight body from shoulders to toes.'},
+    {n:'Full dragon flag',d:'2–5 reps or 3–5 s holds',note:'Body straight from shoulders to toes. Add a rep or a second before adding sets.',up:'You are here. Build reps and holds.'}
+  ];
+  var PU=[
+    {n:'Eccentric pull-ups',up:'One clean strict rep, or 5 × 3 eccentrics with a 5 s lowering.'},
+    {n:'Strict pull-ups, up to 5',up:'A max of 6 strict reps.'},
+    {n:'Strict pull-ups, 6 to 9',up:'A max of 10 strict reps.'},
+    {n:'Strict pull-ups, 10 or more',up:'5 × 5 with 10 kg added.'},
+    {n:'Weighted and ring pull-ups',up:'You are here. Add weight slowly.'}
+  ];
+  var PUSH=[
+    {n:'Ring push-ups',up:'4 × 12 with steady rings.'},
+    {n:'Ring push-ups, feet raised',up:'4 × 10 with the hands turning out at the top.'},
+    {n:'Ring dip negatives',up:'4 × 5 with a 5 s lowering and a 30 s support hold.'},
+    {n:'Ring dips',up:'4 × 10 clean with the rings turned out.'},
+    {n:'Weighted ring dips',up:'You are here. Add weight slowly.'}
+  ];
+  var LADDERS=[
+    {key:'df',title:'Dragon flag',steps:DF},
+    {key:'pu',title:'Pull-ups',steps:PU},
+    {key:'push',title:'Dips and push-ups',steps:PUSH}
+  ];
+
+  /* ---------- exercise builders ---------- */
+  function E(n,s,d,r,note,h){return {n:n,s:s,d:d,r:r,note:note,h:h||0};}
+  function T(s,d){return s+' × '+d;}
+
+  function dfEx(L,s,h){var t=DF[L.df];return E(t.n,s,T(s,t.d),'2 min',t.note,h);}
+
+  function puHeavy(L,s,h){
+    var l=L.pu;
+    if(l===0)return E('Eccentric pull-ups',s,T(s,'3 reps, 5 s lowering'),'2–3 min','Jump or step to the top, then lower slowly. Rings or bar.',h);
+    if(l===1||l===2)return E('Strict pull-ups',s,T(s,'max − 2 reps'),'2–3 min','Full hang to chin over the bar, no kipping. If your max is 5, do sets of 3.',h);
+    if(l===3)return E('Weighted pull-ups',s,T(s,'5 reps'),'2–3 min','Start with about 5 kg in a backpack or belt. Add 2.5 kg when every set is clean.',h);
+    return E('Weighted ring pull-ups',s,T(s,'3–5 reps'),'2–3 min','Turn the rings out at the top. Use a weight you can control on every rep.',h);
+  }
+  function puVolume(L,h){
+    var l=L.pu;
+    if(l===0)return E('Ring rows, feet raised',4,T(4,'10–12'),'90 s','Rings at waist height, feet on a bench. Chest to the rings, 2 s lowering.',h);
+    if(l===1||l===2)return E('Pull-up EMOM',8,'8 min, half your max reps','On the minute','Start a new set every minute for eight minutes. Tick each minute. Stop early if form drops.',h);
+    if(l===3)return E('Pull-up EMOM',10,'10 min, 5 reps','On the minute','Ten minutes, five reps on the minute. Stop early if form drops.',h);
+    return E('Weighted pull-up EMOM',10,'10 min, 4 reps','On the minute','About 60% of your heavy weight. Stop early if form drops.',h);
+  }
+  function puPower(L,s,h){
+    if(L.pu===0)return E('Jumping pull-ups',s,T(s,'5 reps'),'90 s','Jump from the floor, pull fast, lower under control.',h);
+    return E('Explosive pull-ups',s,T(s,'3 reps'),'2 min','Pull as fast as you can and aim for chest to bar. Rest fully. This is speed work, not fatigue work.',h);
+  }
+  function pushEx(L,s,h){
+    var l=L.push;
+    if(l===0)return E('Ring push-ups',s,T(s,'8–12'),'2 min','Rings low, feet on the floor. Body straight, rings close to the ribs.',h);
+    if(l===1)return E('Ring push-ups, feet raised',s,T(s,'8–10'),'2 min','Feet on a bench. Turn the hands out at the top for extra chest and support strength.',h);
+    if(l===2)return E('Ring dip negatives',s,T(s,'4–5 reps, 5 s lowering'),'2 min','Start in a support hold. Lower slowly below the rings, then step out or jump back up.',h);
+    if(l===3)return E('Ring dips',s,T(s,'6–10'),'2 min','Rings turned out at the top. Slow and steady, no swinging.',h);
+    return E('Weighted ring dips',s,T(s,'5–8'),'2 min','Start with about 5 kg. Add 2.5 kg when every set is clean.',h);
+  }
+
+  var rowsFeet=function(s,h){return E('Ring rows, feet raised',s,T(s,'8–10'),'90 s','Rings at waist height, feet on a bench. Chest to the rings, 1 s squeeze, 2 s lowering.',h);};
+  var rowsPalmsUp=function(s,h){return E('Ring rows, palms up',s,T(s,'10–12'),'75 s','Rings at waist height. Elbows tight to the ribs, curl the rings to your lower chest.',h);};
+  var facePulls=function(s,h){return E('Ring face pulls',s,T(s,'12–15'),'60 s','Rings at head height. Pull toward your forehead with the elbows high.',h);};
+  var curls=function(s,h){return E('Ring biceps curls',s,T(s,'10–12'),'60 s','Lean back with palms up and keep the elbows still. Curl the hands to your temples.',h);};
+  var boxJumps=function(s,r,h){return E('Box jumps',s,T(s,r||'4 reps'),'90 s','Jump onto a box and land quietly, then step down. Reset for every rep. Pick a height you can land softly.',h);};
+  var broad=function(s,h){return E('Broad jumps',s,T(s,'3 reps'),'90 s','Jump for distance and hold the landing for 2 s. Walk back between reps.',h);};
+  var bss=function(s,r,h){return E('Bulgarian split squat, back foot in a ring',s,T(s,r),'2 min','3 s lowering. Add a loaded backpack once you hit the top of the range on every set.',h);};
+  var pistol=function(s,h){return E('Pistol squat to a box',s,T(s,'4–6 per leg'),'90 s','Lower the box as you improve. Hold a ring for balance if needed.',h);};
+  var hamCurl=function(s,r,h){return E('Ring hamstring curls',s,T(s,r),'90 s','Heels in the rings, hips up. Curl the rings toward you.',h);};
+  var calf=function(s,h){return E('Single-leg calf raises',s,T(s,'12–15 per leg'),'60 s','Pause at the top and lower slowly.',h);};
+  var support=function(s,r,h){return E('Ring support hold, rings turned out',s,T(s,r),'90 s','Arms straight, rings by your hips, palms facing forward. Add 5 s each week.',h);};
+  var pike=function(s,r,h){return E('Pike push-ups, feet raised',s,T(s,r),'90 s','Hips high, head travels between the hands. Try ring pike push-ups when this feels easy.',h);};
+  var flys=function(s,h){return E('Ring flys',s,T(s,'8–12'),'60 s','Rings low with a slight bend in the elbows. Stop where the shoulders feel loaded but comfortable.',h);};
+  var triceps=function(s,h){return E('Ring triceps extensions',s,T(s,'10–12'),'60 s','Rings at waist height, lean forward and extend from the forehead.',h);};
+  var fallouts=function(s,h){return E('Ring fallouts',s,T(s,'8–10'),'60 s','Knees on the floor. Brace the abs and do not let the lower back sag.',h);};
+  var legRaise=function(s,h){return E('Hanging leg raises',s,T(s,'8–12'),'60 s','No swing. Toes to bar if you can, otherwise knees to elbows.',h);};
+  var hollowRocks=function(s,h){return E('Hollow body rocks',s,T(s,'15–20'),'45 s','Lower back pinned to the floor, ribs down.',h);};
+  var lsit=function(s,h){return E('Ring L-sit or tuck-sit hold',s,T(s,'10–20 s'),'60 s','Arms locked, shoulders pushed down. Tuck if the legs will not stay straight.',h);};
+  var clap=function(s,h){return E('Clap push-ups',s,T(s,'3 reps'),'90 s','Push up off the floor hard. Rest fully. Swap for fast push-ups if your wrists complain.',h);};
+  var hang=function(s,h){return E('Dead hang',s,T(s,'30 s'),'45 s','Shoulders active, ribs down.',h);};
+
+  /* ---------- week programs ---------- */
+  var WEEKS={
+    standard:{
+      name:'Standard',meta:'4 sessions · 60 min',
+      when:'Four free days, or three free days plus a short shift you can train around. This is the full program: pulling twice, legs and power once, pushing and core once, and dragon flag work three times.',
+      facts:[['Sessions','4'],['Length','About 60 min'],['Effort','2 reps in reserve']],
+      notes:['Keep at least 48 hours between the two pull sessions.','If you can only fit three of the four, use the lean week instead of dropping a random session.'],
+      sessions:[
+        {name:'Pull strength and dragon flag',time:'60 min',warm:'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, hollow hold 2 × 20 s, then one light set of your first exercise.',
+         ex:function(L){return [puHeavy(L,5),rowsFeet(4),dfEx(L,5),facePulls(3),curls(3)];}},
+        {name:'Legs and power',time:'60 min',warm:'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
+         ex:function(L){return [boxJumps(4),broad(3),bss(4,'6–10 per leg'),pistol(3),hamCurl(3,'8–12'),calf(3)];}},
+        {name:'Push and core',time:'60 min',warm:'Shoulder circles, band or ring dislocates 2 × 10, ring support hold 2 × 15 s, push-ups 1 × 10.',
+         ex:function(L){return [clap(4),pushEx(L,4),support(3,'20–30 s'),pike(3,'6–10'),flys(3),triceps(3),dfEx(L,3),fallouts(3),legRaise(3)];}},
+        {name:'Pull volume and explosive',time:'50 min',warm:'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, one light explosive rep.',
+         ex:function(L){return [puPower(L,4),puVolume(L),rowsPalmsUp(3),dfEx(L,3),hollowRocks(3),lsit(4)];}}
+      ]
+    },
+    lean:{
+      name:'Lean',meta:'3 sessions · 50 min',
+      when:'Three free days. Every movement pattern is still trained, with legs and power squeezed into one shorter session.',
+      facts:[['Sessions','3'],['Length','45–55 min'],['Effort','2 reps in reserve']],
+      notes:['Pull-ups and the dragon flag get two exposures instead of three.','Take the sessions in order. Do not make up missed ones.'],
+      sessions:[
+        {name:'Pull and core',time:'45 min',warm:'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, hollow hold 2 × 20 s.',
+         ex:function(L){return [puHeavy(L,4),rowsFeet(3),dfEx(L,4),facePulls(3),hollowRocks(3)];}},
+        {name:'Legs, power and push',time:'50 min',warm:'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
+         ex:function(L){return [boxJumps(3),bss(3,'6–8 per leg'),hamCurl(3,'8–10'),pushEx(L,3),support(2,'20–30 s')];}},
+        {name:'Push, pull and core',time:'55 min',warm:'Shoulder circles, ring dislocates 2 × 10, scapular pull-ups 2 × 8, ring support hold 2 × 15 s.',
+         ex:function(L){return [puPower(L,3),pushEx(L,4),rowsPalmsUp(4),pike(3,'6–8'),dfEx(L,3),fallouts(3),lsit(3)];}}
+      ]
+    },
+    oncall:{
+      name:'On call',meta:'2 sessions · 35 min',
+      when:'Long days on site with no chance of getting to the gym in between. Training happens at the edges: the day before the run starts and the first day after it ends, or before a shift if you can do it without cutting into sleep.',
+      facts:[['Sessions','2 plus ward snacks'],['Length','30–35 min'],['Effort','2–3 reps in reserve']],
+      notes:['Best slots are the day before the run and the first day after it. Skip a post-shift session if you are wiped out. Sleep beats a rushed workout.','No jumps or heavy dragon flag attempts straight after a long day. Only train hard when you are alert.','Expect to maintain, not progress. That is the right target for this week.'],
+      snacks:[['Stair calf raises','2 × 15 per leg on a step while you wait for a lift or a handover.'],['Split squats','2 × 10 per leg in a quiet corridor or side room.'],['Wall or desk push-ups','2 × 12 in a real gap in the day.'],['Hollow or plank hold','2 × 30 s in a quiet room, only if there is a genuine gap.'],['Eat properly','A thirteen-hour day is where protein goes missing. Pack it the night before.']],
+      sessions:[
+        {name:'Upper body and core',time:'35 min',warm:'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, ring support hold 2 × 15 s.',
+         ex:function(L){return [puHeavy(L,4),pushEx(L,3),dfEx(L,4),rowsFeet(3),hollowRocks(3)];}},
+        {name:'Legs and power',time:'35 min',warm:'Ankle and hip circles for 2 min, glute bridges 2 × 12, pogo hops 2 × 20.',
+         ex:function(L){return [broad(3),bss(4,'6–8 per leg'),puPower(L,3),hamCurl(3,'10'),calf(2),lsit(3)];}}
+      ]
+    },
+    nights:{
+      name:'Nights',meta:'1 session · 30 min',
+      when:'A run of nights, or any week where sleep is the priority. The goal is to keep what you have built, not to add to it.',
+      facts:[['Sessions','1 plus snacks'],['Length','30 min'],['Effort','3 reps in reserve']],
+      notes:['Train once, after you have slept, ideally on the first day off after the run.','With under six hours of sleep, skip the jumps and swap dragon flag reps for slow tuck raises.'],
+      snacks:[['Ward snacks','Stair calf raises 2 × 15 per leg, split squats 2 × 10 per leg, or wall push-ups 2 × 12, only in a real gap. Stay well short of tired.'],['Mobility','5 min of hip flexor stretches and thoracic rotations before bed.'],['Eat properly','Pack protein for the shift. Long days are where it goes missing.']],
+      sessions:[
+        {name:'Whole body minimum',time:'30 min',warm:'Scapular pull-ups 2 × 8, dead hang 1 × 20 s, bodyweight squats 1 × 10.',
+         ex:function(L){return [puHeavy(L,3),pushEx(L,3),dfEx(L,3),bss(2,'6–8 per leg'),broad(2),hang(2)];}}
+      ]
+    },
+    deload:{
+      name:'Deload',meta:'3 sessions · 35 min',
+      when:'Every third hard week, when two sessions in a row go backwards, or when elbows and shoulders feel grumpy. Same movements, about half the sets, and no maximal attempts.',
+      facts:[['Sessions','3'],['Length','30–35 min'],['Effort','3–4 reps in reserve']],
+      notes:['Keep positions and weights the same as the week before. Cut sets, not technique.','Use a low box and stop every jump well short of your best.'],
+      sessions:[
+        {name:'Pull and core, easy',time:'35 min',warm:'Scapular pull-ups 2 × 8, dead hang 2 × 20 s.',
+         ex:function(L){return [puHeavy(L,3),E('Ring rows, feet raised',2,T(2,'8'),'90 s','Easy pace, 2 s lowering.'),dfEx(L,2),facePulls(2),hollowRocks(2)];}},
+        {name:'Legs and push, easy',time:'35 min',warm:'Ankle and hip circles for 2 min, glute bridges 2 × 12, ring support hold 2 × 15 s.',
+         ex:function(L){return [boxJumps(2,'3 reps'),bss(2,'6 per leg'),hamCurl(2,'8'),pushEx(L,3),support(2,'20 s'),calf(2)];}},
+        {name:'Skills and mobility',time:'30 min',warm:'Five easy minutes of shoulder and hip circles.',
+         ex:function(L){return [support(3,'20 s'),dfEx(L,3),hang(3),lsit(2),E('Mobility',1,'10 min','','Hip flexor stretch, thoracic rotations, shoulder extension stretch. Breathe slowly.')];}}
+      ]
+    }
+  };
+  var ORDER=['standard','lean','oncall','nights','deload'];
+
+  /* ---------- state ---------- */
+  var KEY='ring-program-v1';
+  var state={week:'standard',lv:{df:1,pu:2,push:3},ticks:{}};
+  function clampLevel(v,max,def){v=parseInt(v,10);return (v>=0&&v<=max)?v:def;}
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY);
+      if(!raw)return;
+      var o=JSON.parse(raw);
+      if(o&&WEEKS[o.week])state.week=o.week;
+      if(o&&o.lv){
+        state.lv.df=clampLevel(o.lv.df,DF.length-1,1);
+        state.lv.pu=clampLevel(o.lv.pu,PU.length-1,2);
+        state.lv.push=clampLevel(o.lv.push,PUSH.length-1,3);
+      }
+      if(o&&o.ticks&&typeof o.ticks==='object')state.ticks=o.ticks;
+    }catch(e){}
+  }
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+
+  /* ---------- render ---------- */
+  var $=function(id){return document.getElementById(id);};
+
+  function renderSelects(){
+    LADDERS.forEach(function(l){
+      var sel=$('sel-'+l.key);
+      sel.innerHTML=l.steps.map(function(s,i){return '<option value="'+i+'">'+s.n+'</option>';}).join('');
+      sel.value=String(state.lv[l.key]);
+    });
+  }
+  function renderPicker(){
+    $('picker').innerHTML=ORDER.map(function(k){
+      var w=WEEKS[k];
+      return '<button type="button" class="week-btn" data-week="'+k+'" aria-pressed="'+(k===state.week)+'"><span class="t">'+w.name+'</span><span class="m">'+w.meta+'</span></button>';
+    }).join('');
+  }
+  function renderLadders(){
+    $('ladders').innerHTML=LADDERS.map(function(l){
+      var cur=state.lv[l.key];
+      return '<div class="ladder"><h3>'+l.title+'</h3><ol>'+l.steps.map(function(s,i){
+        return '<li'+(i===cur?' class="here" aria-current="step"':'')+'><b>'+s.n+'</b><span>'+(i===l.steps.length-1?s.up:'Move up when you hit '+s.up.charAt(0).toLowerCase()+s.up.slice(1))+'</span></li>';
+      }).join('')+'</ol></div>';
+    }).join('');
+  }
+  function tickKey(si,ei,k){return state.week+'|'+si+'|'+ei+'|'+k;}
+
+  function renderWeek(){
+    var W=WEEKS[state.week],L=state.lv;
+    var h='<h3>'+W.name+' week</h3><p style="margin-top:8px">'+W.when+'</p>';
+    h+='<dl class="facts">'+W.facts.map(function(f){return '<div><dt>'+f[0]+'</dt><dd>'+f[1]+'</dd></div>';}).join('')+'</dl>';
+    h+='<ul class="notes">'+W.notes.map(function(n){return '<li>'+n+'</li>';}).join('')+'</ul>';
+    W.sessions.forEach(function(S,si){
+      var ex=S.ex(L);
+      var total=0;ex.forEach(function(e){total+=e.s;});
+      h+='<details class="session" data-si="'+si+'"'+(si===0?' open':'')+'><summary><span class="name"><h3>'+S.name+'</h3><span>'+S.time+'</span></span><span class="prog" data-prog="'+si+'">0/'+total+'</span></summary>';
+      h+='<p class="warm"><strong>Warm-up.</strong> '+S.warm+'</p><ul class="exlist">';
+      var lastHalf=0;
+      ex.forEach(function(e,ei){
+        if(e.h&&e.h!==lastHalf){
+          h+='</ul><p class="half">'+(e.h===1?'First half: a complete session on its own':'Second half: bonus if you are not called away')+'</p><ul class="exlist">';
+          lastHalf=e.h;
+        }
+        h+='<li class="ex"><div class="ex-head"><span class="ex-name">'+e.n+'</span><span class="ex-dose">'+e.d+'</span></div>';
+        h+='<div class="ex-sub">'+(e.r?'Rest '+e.r+'. ':'')+e.note+'</div><div class="sets">';
+        for(var k=0;k<e.s;k++){
+          var on=state.ticks[tickKey(si,ei,k)]?true:false;
+          h+='<button type="button" class="chip" role="checkbox" aria-checked="'+on+'" aria-label="'+e.n+', set '+(k+1)+' of '+e.s+'" data-si="'+si+'" data-ei="'+ei+'" data-k="'+k+'">'+(k+1)+'</button>';
+        }
+        h+='</div></li>';
+      });
+      h+='</ul></details>';
+    });
+    if(W.snacks){
+      h+='<div class="snacks"><h3>Between calls</h3><ul class="notes" style="margin-top:8px">'+W.snacks.map(function(s){return '<li><strong>'+s[0]+'.</strong> '+s[1]+'</li>';}).join('')+'</ul></div>';
+    }
+    h+='<button type="button" class="reset" id="reset">Clear ticks for this week</button>';
+    $('panel').innerHTML=h;
+    document.querySelectorAll('.session').forEach(function(d){updateProg(d);});
+  }
+  function updateProg(d){
+    var chips=d.querySelectorAll('.chip'),n=0;
+    chips.forEach(function(c){if(c.getAttribute('aria-checked')==='true')n++;});
+    var p=d.querySelector('.prog');
+    p.textContent=n+'/'+chips.length;
+    p.classList.toggle('full',n===chips.length&&n>0);
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click',function(ev){
+    var t=ev.target.closest('button');
+    if(!t)return;
+    if(t.classList.contains('week-btn')){
+      state.week=t.getAttribute('data-week');
+      save();renderPicker();renderWeek();
+      return;
+    }
+    if(t.classList.contains('chip')){
+      var key=tickKey(t.getAttribute('data-si'),t.getAttribute('data-ei'),t.getAttribute('data-k'));
+      var on=t.getAttribute('aria-checked')!=='true';
+      t.setAttribute('aria-checked',String(on));
+      if(on)state.ticks[key]=1;else delete state.ticks[key];
+      save();updateProg(t.closest('.session'));
+      return;
+    }
+    if(t.id==='reset'){
+      var pre=state.week+'|';
+      Object.keys(state.ticks).forEach(function(k){if(k.indexOf(pre)===0)delete state.ticks[k];});
+      save();renderWeek();
+    }
+  });
+  LADDERS.forEach(function(l){
+    $('sel-'+l.key).addEventListener('change',function(e){
+      state.lv[l.key]=clampLevel(e.target.value,l.steps.length-1,state.lv[l.key]);
+      save();renderWeek();renderLadders();
+    });
+  });
+
+  load();
+  renderSelects();renderPicker();renderWeek();renderLadders();
+})();
+</script>
+</body>
+</html>

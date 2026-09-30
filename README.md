@@ -1,42 +1,43 @@
-# Weekly Training Programme (PWA)
+# Ring program (PWA)
 
-A 5-day calisthenics + flexibility programme tracker. Toggle between a
-**Standard** and a **Deload** week, track each set with tap targets, jot notes
-per exercise, and watch session progress fill up. All progress is saved on your
-device (via `localStorage`) and the app works offline once loaded.
+A shift-work-friendly calisthenics program built around rings: five week types (standard, lean, on call,
+nights, deload), four progression ladders (dragon flag, pull-ups, dips and push-ups, ab roller), per-set ticks,
+per-session progress bars and per-exercise notes. Progress is saved in the browser only.
+Zero-build at runtime: static files, React from a CDN.
 
-Built as a **zero-build Progressive Web App** — just static files, no Node /
-npm / build step. React is loaded from a CDN and JSX is compiled in the browser.
+## Layout
 
-## Files
+| Path | What |
+|---|---|
+| `program/` | Logic, no styling: `data.js` (weeks and ladders), `resolve.js` (`resolveExercise`), `state.js` (validation, versioned migration, persistence), `store.js`, `reference.js` (copy), `useProgram.js` |
+| `ui/` | The interface: `App.js`, `html.js`, `ring.css` (all rules scoped under `.skin-ring`) |
+| `legacy/` | The archived Mon–Sun program. Open `index.html?legacy=1` to see it |
+| `docs/reference/` | The current prototype (`ring-program.html`), the briefs, and the earlier prototype |
+| `tests/` | Vitest unit tests |
 
-| File | Purpose |
-|------|---------|
-| `index.html` | App shell + iOS install meta tags |
-| `app.jsx` | The whole React app |
-| `manifest.webmanifest` | PWA manifest (name, icons, colours) |
-| `sw.js` | Service worker for offline support |
-| `icons/` | App icons (192, 512, apple-touch) |
+## Changing the program
+
+Edit `program/data.js`. If you add, remove or reorder exercises in a week, ticks and notes (stored by position)
+will move to the wrong exercise. Bump `STATE_VERSION` in `program/state.js`, add a mapping of old to new
+positions alongside the existing `V1_TO_V2`, and add a test.
 
 ## Run locally
 
-Because the browser fetches `app.jsx`, you need a tiny local web server
-(opening the file directly with `file://` won't work). With Python:
-
 ```bash
-cd "Workout programme app"
-python3 -m http.server 8000
+python3 serve.py        # then open http://127.0.0.1:8766/index.html
 ```
 
-Then open <http://localhost:8000>.
+Add `?theme=light` or `?theme=dark` to force a colour scheme.
 
-## Add to your iPhone home screen
+## Checks (dev tools only, need Node)
 
-1. Open the live URL (see below) in **Safari** on your iPhone.
-2. Tap the **Share** button (the square with an up-arrow).
-3. Scroll down and tap **Add to Home Screen**.
-4. Tap **Add**. The app icon now sits on your home screen and opens
-   full-screen, like a native app.
+```bash
+npm install
+npm test
+npm run typecheck
+npm run lint
+```
 
-> Tip: it must be opened in Safari (not Chrome) for "Add to Home Screen" to
-> create a proper standalone app on iOS.
+## Add to an iPhone home screen
+
+Open the GitHub Pages URL in Safari, tap Share, then Add to Home Screen.

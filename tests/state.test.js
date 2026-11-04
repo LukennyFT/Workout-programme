@@ -19,7 +19,7 @@ describe('validateState', () => {
     for (const bad of [null, undefined, 5, 'x', [], true]) expect(validateState(bad)).toEqual(defaultState());
   });
   it('defaults are standard, df 1, pu 2, push 3, roller 1', () => {
-    expect(defaultState()).toEqual({ v: 2, week: 'standard', levels: { df: 1, pu: 2, push: 3, roller: 1 }, ticks: {}, notes: {} });
+    expect(defaultState()).toEqual({ v: 3, week: 'standard', levels: { df: 1, pu: 2, push: 3, roller: 1 }, ticks: {}, notes: {} });
   });
   it('unknown week falls back to standard', () => {
     expect(validateState({ week: 'weekend' }).week).toBe('standard');
@@ -149,7 +149,7 @@ describe('store', () => {
     const store = createStore(st);
     await store.load();
     const saved = JSON.parse(st.data[STORAGE_KEY]);
-    expect(saved.v).toBe(2);
+    expect(saved.v).toBe(3);
     expect(saved.levels.roller).toBe(1);
     expect(saved.ticks).toEqual({ 'lean|2|6|0': true });
   });
@@ -171,32 +171,32 @@ describe('migrateState (v1 to v2)', () => {
   it('re-points ticks and notes in the standard push-and-core day to the same exercise', () => {
     const m = /** @type {any} */ (migrateState(v1(
       { 'standard|2|2|0': true, 'standard|2|6|1': true, 'standard|2|8|2': true },
-      { 'standard|2|3': 'pike note', 'standard|2|4': 'flys note' })));
+      { 'standard|2|3': 'pike note', 'standard|2|4': 'flys note' }), 2));
     // v1: 2 support hold, 6 dragon flag, 8 leg raises  ->  v2: 3, 7, 9
     expect(Object.keys(m.ticks).sort()).toEqual(['standard|2|3|0', 'standard|2|7|1', 'standard|2|9|2']);
     expect(m.notes).toEqual({ 'standard|2|4': 'pike note', 'standard|2|5': 'flys note' });
-    expect(m.v).toBe(STATE_VERSION);
+    expect(m.v).toBe(2);
   });
   it('drops ticks and notes for exercises that were swapped out (old triceps extensions and fallouts)', () => {
-    const m = /** @type {any} */ (migrateState(v1({ 'standard|2|5|0': true, 'standard|2|7|0': true }, { 'standard|2|5': 'gone', 'standard|2|7': 'gone' })));
+    const m = /** @type {any} */ (migrateState(v1({ 'standard|2|5|0': true, 'standard|2|7|0': true }, { 'standard|2|5': 'gone', 'standard|2|7': 'gone' }), 2));
     expect(m.ticks).toEqual({});
     expect(m.notes).toEqual({});
   });
   it('shifts the pull-volume day around the new overhead extension', () => {
-    const m = /** @type {any} */ (migrateState(v1({ 'standard|3|1|9': true, 'standard|3|3|0': true, 'standard|3|5|0': true })));
+    const m = /** @type {any} */ (migrateState(v1({ 'standard|3|1|9': true, 'standard|3|3|0': true, 'standard|3|5|0': true }), 2));
     expect(Object.keys(m.ticks).sort()).toEqual(['standard|3|1|9', 'standard|3|4|0', 'standard|3|6|0']);
   });
   it('handles lean session 3 and deload session 2', () => {
-    const m = /** @type {any} */ (migrateState(v1({ 'lean|2|4|0': true, 'lean|2|6|0': true, 'lean|2|5|0': true, 'deload|1|4|1': true, 'deload|1|5|1': true })));
+    const m = /** @type {any} */ (migrateState(v1({ 'lean|2|4|0': true, 'lean|2|6|0': true, 'lean|2|5|0': true, 'deload|1|4|1': true, 'deload|1|5|1': true }), 2));
     expect(Object.keys(m.ticks).sort()).toEqual(['deload|1|5|1', 'deload|1|7|1', 'lean|2|6|0', 'lean|2|8|0']);
   });
   it('leaves sessions that did not move untouched, including on call and nights', () => {
     /** @type {Record<string, true>} */
     const t = { 'standard|0|4|0': true, 'standard|1|2|0': true, 'lean|0|3|0': true, 'oncall|1|5|0': true, 'nights|0|5|1': true, 'deload|0|4|0': true, 'deload|2|4|0': true };
-    expect(/** @type {any} */ (migrateState(v1(t))).ticks).toEqual(t);
+    expect(/** @type {any} */ (migrateState(v1(t), 2)).ticks).toEqual(t);
   });
   it('does not migrate twice: current-version state passes through', () => {
-    const cur = { v: 2, week: 'standard', levels: DEFAULT_LEVELS, ticks: { 'standard|2|8|0': true }, notes: {} };
+    const cur = { v: STATE_VERSION, week: 'standard', levels: DEFAULT_LEVELS, ticks: { 'standard|2|8|0': true }, notes: {} };
     expect(migrateState(cur)).toBe(cur);
   });
   it('is safe on junk', () => {
@@ -207,9 +207,47 @@ describe('migrateState (v1 to v2)', () => {
   it('loadState applies it end to end and the result validates', async () => {
     const st = memoryStorage({ [STORAGE_KEY]: JSON.stringify(v1({ 'standard|2|6|0': true }, { 'standard|2|6': 'add weight' })) });
     const s = await loadState(st);
-    expect(s.v).toBe(2);
+    expect(s.v).toBe(3);
     expect(s.levels.roller).toBe(1);
     expect(s.ticks).toEqual({ 'standard|2|7|0': true });
     expect(s.notes).toEqual({ 'standard|2|7': 'add weight' });
+  });
+});
+
+describe('migrateState (v2 to v3, leg days on weights)', () => {
+  const v2 = (/** @type {Record<string, true>} */ ticks, /** @type {Record<string, string>} */ notes = {}) => ({ v: 2, week: 'standard', levels: { df: 1, pu: 2, push: 3, roller: 1 }, ticks, notes });
+
+  it('keeps jumps and the Bulgarian split squat on the standard legs day, drops swapped-out exercises', () => {
+    // v2: 0 box, 1 broad, 2 split squat, 3 pistol, 4 ring ham curl, 5 calf
+    const m = /** @type {any} */ (migrateState(v2({ 'standard|1|0|0': true, 'standard|1|1|2': true, 'standard|1|2|1': true, 'standard|1|3|0': true, 'standard|1|4|0': true, 'standard|1|5|0': true },
+      { 'standard|1|2': 'bag 10 kg', 'standard|1|3': 'pistol note' })));
+    expect(Object.keys(m.ticks).sort()).toEqual(['standard|1|0|0', 'standard|1|1|2', 'standard|1|4|1']);
+    expect(m.notes).toEqual({ 'standard|1|4': 'bag 10 kg' });
+    expect(m.v).toBe(3);
+  });
+  it('keeps the push work and support hold in the lean legs session', () => {
+    // v2 lean session 2: 0 box, 1 split squat, 2 ham curl, 3 main push, 4 support hold
+    const m = /** @type {any} */ (migrateState(v2({ 'lean|1|0|0': true, 'lean|1|1|0': true, 'lean|1|2|0': true, 'lean|1|3|1': true, 'lean|1|4|0': true })));
+    expect(Object.keys(m.ticks).sort()).toEqual(['lean|1|0|0', 'lean|1|5|1', 'lean|1|6|0']);
+  });
+  it('keeps the on call jumps, split squat, explosive pull and L-sit', () => {
+    const m = /** @type {any} */ (migrateState(v2({ 'oncall|1|0|0': true, 'oncall|1|1|3': true, 'oncall|1|2|0': true, 'oncall|1|3|0': true, 'oncall|1|4|0': true, 'oncall|1|5|2': true })));
+    expect(Object.keys(m.ticks).sort()).toEqual(['oncall|1|0|0', 'oncall|1|1|3', 'oncall|1|2|0', 'oncall|1|6|2']);
+  });
+  it('keeps the deload push work', () => {
+    // v2 deload session 2: 0 box, 1 split squat, 2 ham, 3 main push, 4 plus, 5 support, 6 skull, 7 calf
+    const m = /** @type {any} */ (migrateState(v2({ 'deload|1|0|0': true, 'deload|1|1|0': true, 'deload|1|3|0': true, 'deload|1|4|0': true, 'deload|1|5|0': true, 'deload|1|6|0': true, 'deload|1|7|0': true })));
+    expect(Object.keys(m.ticks).sort()).toEqual(['deload|1|0|0', 'deload|1|5|0', 'deload|1|6|0', 'deload|1|7|0', 'deload|1|8|0']);
+  });
+  it('leaves pull days, push days, nights and on call session 1 alone', () => {
+    /** @type {Record<string, true>} */
+    const t = { 'standard|0|2|0': true, 'standard|2|7|1': true, 'standard|3|4|0': true, 'lean|0|3|0': true, 'lean|2|6|0': true, 'oncall|0|3|0': true, 'nights|0|3|1': true, 'deload|0|1|0': true, 'deload|2|2|0': true };
+    expect(/** @type {any} */ (migrateState(v2(t))).ticks).toEqual(t);
+  });
+  it('chains v1 state straight to v3', () => {
+    const m = /** @type {any} */ (migrateState({ week: 'standard', levels: {}, ticks: { 'standard|1|2|0': true, 'deload|1|4|0': true }, notes: {} }));
+    // v1 standard legs: 2 split squat -> v3 index 4. v1 deload: 4 support hold -> v2 index 5 -> v3 index 7.
+    expect(Object.keys(m.ticks).sort()).toEqual(['deload|1|7|0', 'standard|1|4|0']);
+    expect(m.v).toBe(3);
   });
 });

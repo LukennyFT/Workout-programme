@@ -84,10 +84,13 @@ const CUE = {
   curls: 'Lean back with palms up and keep the elbows still. Curl the hands to your temples.',
   box: 'Jump onto a box and land quietly, then step down. Reset for every rep. Pick a height you can land softly.',
   broad: 'Jump for distance and hold the landing for 2 s. Walk back between reps.',
-  bss: '3 s lowering. Add a loaded backpack once you hit the top of the range on every set.',
-  pistol: 'Lower the box as you improve. Hold a ring for balance if needed.',
-  ham: 'Heels in the rings, hips up. Curl the rings toward you.',
-  calf: 'Pause at the top and lower slowly.',
+  squat: 'Bar on the upper back, feet shoulder-width. Brace, squat to at least parallel and stand up with a flat back. Add 5 kg once every set hits the top of the range.',
+  rdl: 'Slight bend in the knees. Push the hips back with the bar close to the legs until the hamstrings stretch, then drive the hips forward. Keep the back flat.',
+  bss: 'Back foot on a bench, a dumbbell in each hand. 3 s lowering. Add weight once you hit the top of the range on every set.',
+  legCurl: 'Curl the weight up under control and take 3 s to lower it. Keep the hips on the pad.',
+  abduct: 'Sit tall with the pads on the outside of the knees. Press out under control, pause for 1 s, then return slowly.',
+  adduct: 'Sit tall with the pads on the inside of the knees. Squeeze in under control, pause for 1 s, then return slowly.',
+  calf: 'Hold a dumbbell or use the machine. Full stretch at the bottom, pause for 1 s at the top, lower slowly.',
   support: 'Arms straight, rings by your hips, palms facing forward. Add 5 s each week.',
   pike: 'Hips high, head travels between the hands. Try ring pike push-ups when this feels easy.',
   flys: 'Rings low with a slight bend in the elbows. Stop where the shoulders feel loaded but comfortable.',
@@ -109,10 +112,13 @@ const facePulls = (/** @type {number} */ s) => fx('Ring face pulls', s, '12–15
 const curls = (/** @type {number} */ s) => fx('Ring biceps curls', s, '10–12', '60 s', CUE.curls);
 const boxJumps = (/** @type {number} */ s, reps = '4 reps') => fx('Box jumps', s, reps, '90 s', CUE.box);
 const broad = (/** @type {number} */ s) => fx('Broad jumps', s, '3 reps', '90 s', CUE.broad);
-const bss = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Bulgarian split squat, back foot in a ring', s, reps, '2 min', CUE.bss);
-const pistol = (/** @type {number} */ s) => fx('Pistol squat to a box', s, '4–6 per leg', '90 s', CUE.pistol);
-const hamCurl = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Ring hamstring curls', s, reps, '90 s', CUE.ham);
-const calf = (/** @type {number} */ s) => fx('Single-leg calf raises', s, '12–15 per leg', '60 s', CUE.calf);
+const backSquat = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Back squat', s, reps, '2–3 min', CUE.squat);
+const rdl = (/** @type {number} */ s) => fx('Romanian deadlift', s, '8–10', '2 min', CUE.rdl);
+const bss = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Dumbbell Bulgarian split squat', s, reps, '90 s', CUE.bss);
+const legCurl = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Lying or seated leg curl', s, reps, '90 s', CUE.legCurl);
+const hipAbduction = (/** @type {number} */ s) => fx('Hip abduction machine', s, '12–15', '60 s', CUE.abduct);
+const hipAdduction = (/** @type {number} */ s) => fx('Hip adduction machine', s, '12–15', '60 s', CUE.adduct);
+const calf = (/** @type {number} */ s) => fx('Standing calf raise (loaded)', s, '10–15', '60 s', CUE.calf);
 const support = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Ring support hold, rings turned out', s, reps, '90 s', CUE.support);
 const pike = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Pike push-ups, feet raised', s, reps, '90 s', CUE.pike);
 const flys = (/** @type {number} */ s) => fx('Ring flys', s, '8–12', '60 s', CUE.flys);
@@ -148,9 +154,9 @@ export const WEEKS = {
       },
       {
         name: 'Legs and power',
-        time: '60 min',
+        time: '65 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
-        exercises: [boxJumps(4), broad(3), bss(4, '6–10 per leg'), pistol(3), hamCurl(3, '8–12'), calf(3)],
+        exercises: [boxJumps(4), broad(3), backSquat(4, '5–8'), rdl(3), bss(3, '8–10 per leg'), legCurl(3, '10–12'), hipAbduction(3), hipAdduction(3), calf(3)],
       },
       {
         name: 'Push and core',
@@ -185,9 +191,9 @@ export const WEEKS = {
       },
       {
         name: 'Legs, power and push',
-        time: '50 min',
+        time: '55 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
-        exercises: [boxJumps(3), bss(3, '6–8 per leg'), hamCurl(3, '8–10'), mainPush(3), support(2, '20–30 s')],
+        exercises: [boxJumps(3), backSquat(3, '6–8'), legCurl(3, '8–10'), hipAbduction(2), hipAdduction(2), mainPush(3), support(2, '20–30 s')],
       },
       {
         name: 'Push, pull and core',
@@ -227,7 +233,7 @@ export const WEEKS = {
         name: 'Legs and power',
         time: '35 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, pogo hops 2 × 20.',
-        exercises: [broad(3), bss(4, '6–8 per leg'), explosivePull(3), hamCurl(3, '10'), calf(2), lsit(3)],
+        exercises: [broad(3), bss(4, '6–8 per leg'), explosivePull(3), legCurl(3, '10'), hipAbduction(2), hipAdduction(2), lsit(3)],
       },
     ],
   },
@@ -281,9 +287,9 @@ export const WEEKS = {
       },
       {
         name: 'Legs and push, easy',
-        time: '40 min',
+        time: '45 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, ring support hold 2 × 15 s.',
-        exercises: [boxJumps(2, '3 reps'), bss(2, '6 per leg'), hamCurl(2, '8'), mainPush(3), pushPlus(2, '10'), support(2, '20 s'), skull(2, '8'), calf(2)],
+        exercises: [boxJumps(2, '3 reps'), backSquat(2, '5'), legCurl(2, '8'), hipAbduction(2), hipAdduction(2), mainPush(3), pushPlus(2, '10'), support(2, '20 s'), skull(2, '8'), calf(2)],
       },
       {
         name: 'Skills and mobility',

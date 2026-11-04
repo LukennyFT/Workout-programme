@@ -10,7 +10,7 @@ import { MAX_LEVEL } from './resolve.js';
 
 export const STORAGE_KEY = 'ring-program-v1';
 /** Bump when exercises are added, removed or reordered, and add a migration below. */
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 export const DEFAULT_LEVELS = /** @type {Levels} */ ({ df: 1, pu: 2, push: 3, roller: 1 });
 const MAX_NOTE = 2000;
 
@@ -66,26 +66,44 @@ export function validateState(raw) {
 }
 
 /**
- * v1 to v2 moved exercises within four sessions (push-up plus, skull crushers, roller and overhead
- * extension were added; fallouts and the old triceps extension were swapped out). Ticks and notes are
- * stored by position, so they are re-pointed to the same exercise, and dropped where the exercise is gone.
- * Keyed `${week}|${sessionIdx}`; each value maps old exercise index to new exercise index.
- * @type {Record<string, Record<number, number>>}
+ * Migrations, applied in order. Ticks and notes are stored by position, so whenever exercises are added,
+ * removed or reordered in a session, each map re-points old exercise indexes to new ones. An exercise
+ * missing from a map no longer exists (or became a different exercise), so its ticks and notes are dropped.
+ * Keyed `${week}|${sessionIdx}`; sessions that did not move are left out.
+ * @type {{ to: number, moves: Record<string, Record<number, number>> }[]}
  */
-const V1_TO_V2 = {
-  'standard|2': { 0: 0, 1: 1, 2: 3, 3: 4, 4: 5, 6: 7, 8: 9 },
-  'standard|3': { 0: 0, 1: 1, 2: 2, 3: 4, 4: 5, 5: 6 },
-  'lean|2': { 0: 0, 1: 1, 2: 3, 3: 4, 4: 6, 6: 8 },
-  'deload|1': { 0: 0, 1: 1, 2: 2, 3: 3, 4: 5, 5: 7 },
-};
+const MIGRATIONS = [
+  {
+    // v2: push-up plus, skull crushers, ab roller and overhead extension added; fallouts and triceps extensions swapped out.
+    to: 2,
+    moves: {
+      'standard|2': { 0: 0, 1: 1, 2: 3, 3: 4, 4: 5, 6: 7, 8: 9 },
+      'standard|3': { 0: 0, 1: 1, 2: 2, 3: 4, 4: 5, 5: 6 },
+      'lean|2': { 0: 0, 1: 1, 2: 3, 3: 4, 4: 6, 6: 8 },
+      'deload|1': { 0: 0, 1: 1, 2: 2, 3: 3, 4: 5, 5: 7 },
+    },
+  },
+  {
+    // v3: leg days moved to weights. Only the Bulgarian split squat is the same exercise as before
+    // (now with dumbbells); the push work and L-sits kept their place in the list.
+    to: 3,
+    moves: {
+      'standard|1': { 0: 0, 1: 1, 2: 4 },
+      'lean|1': { 0: 0, 3: 5, 4: 6 },
+      'oncall|1': { 0: 0, 1: 1, 2: 2, 5: 6 },
+      'deload|1': { 0: 0, 3: 5, 4: 6, 5: 7, 6: 8 },
+    },
+  },
+];
 
 /**
- * @param {string} key position key with the exercise index at `exIdx` (2)
+ * @param {string} key position key `${week}|${sessionIdx}|${exerciseIdx}[|${setIdx}]`
+ * @param {Record<string, Record<number, number>>} moves
  * @returns {string | null} re-pointed key, or null if that exercise no longer exists
  */
-function remapKey(key) {
+function remapKey(key, moves) {
   const parts = key.split('|');
-  const map = V1_TO_V2[`${parts[0]}|${parts[1]}`];
+  const map = moves[`${parts[0]}|${parts[1]}`];
   if (!map) return key;
   const next = map[Number(parts[2])];
   if (next === undefined) return null;
@@ -94,26 +112,35 @@ function remapKey(key) {
 }
 
 /**
- * Bring stored data up to the current program version. Never throws; leaves non-objects alone.
+ * Bring stored data up to a program version (the current one by default). Never throws; leaves non-objects alone.
  * @param {unknown} raw
+ * @param {number} [target]
  * @returns {unknown}
  */
-export function migrateState(raw) {
+export function migrateState(raw, target = STATE_VERSION) {
   if (!isObject(raw)) return raw;
-  const version = typeof raw.v === 'number' ? raw.v : 1;
-  if (version >= STATE_VERSION) return raw;
-  /** @param {unknown} src */
-  const move = (src) => {
+  let version = typeof raw.v === 'number' ? raw.v : 1;
+  if (version >= target) return raw;
+  /** @param {unknown} src @param {Record<string, Record<number, number>>} moves */
+  const move = (src, moves) => {
     /** @type {Record<string, unknown>} */
     const out = {};
     if (!isObject(src)) return out;
     for (const [k, v] of Object.entries(src)) {
-      const nk = remapKey(k);
+      const nk = remapKey(k, moves);
       if (nk) out[nk] = v;
     }
     return out;
   };
-  return { ...raw, v: STATE_VERSION, ticks: move(raw.ticks), notes: move(raw.notes) };
+  let ticks = raw.ticks;
+  let notes = raw.notes;
+  for (const step of MIGRATIONS) {
+    if (step.to <= version || step.to > target) continue;
+    ticks = move(ticks, step.moves);
+    notes = move(notes, step.moves);
+    version = step.to;
+  }
+  return { ...raw, v: version, ticks, notes };
 }
 
 /** Ticks are keyed by position so a level change never orphans them. */

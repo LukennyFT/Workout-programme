@@ -283,6 +283,51 @@ describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
     expect(WEEKS.oncall.sessions[1].warmUp).not.toMatch(/Scapular push-ups/);
   });
   it('session lengths changed by the update', () => {
-    expect([WEEKS.standard.sessions[2].time, WEEKS.standard.sessions[3].time, WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['65 min', '55 min', '60 min', '40 min']);
+    expect([WEEKS.standard.sessions[2].time, WEEKS.standard.sessions[3].time, WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['65 min', '55 min', '60 min', '45 min']);
+  });
+});
+
+describe('leg days use weights, and nothing else moved', () => {
+  const names = (/** @type {import('../program/types').WeekKey} */ k, /** @type {number} */ si) =>
+    WEEKS[k].sessions[si].exercises.map((e) => (e.kind === 'fixed' ? e.name : `[${e.variant}]`));
+
+  it('standard legs day: power first, then squat, RDL, split squat, curl, abductors, adductors, calves', () => {
+    expect(names('standard', 1)).toEqual([
+      'Box jumps', 'Broad jumps', 'Back squat', 'Romanian deadlift', 'Dumbbell Bulgarian split squat',
+      'Lying or seated leg curl', 'Hip abduction machine', 'Hip adduction machine', 'Standing calf raise (loaded)',
+    ]);
+    const ex = resolveWeek('standard', lv(1, 2, 3)).sessions[1].exercises.map((e) => [e.name, e.dose, e.rest]);
+    expect(ex[2]).toEqual(['Back squat', '4 × 5–8', '2–3 min']);
+    expect(ex[3]).toEqual(['Romanian deadlift', '3 × 8–10', '2 min']);
+    expect(ex[4]).toEqual(['Dumbbell Bulgarian split squat', '3 × 8–10 per leg', '90 s']);
+    expect(ex[5]).toEqual(['Lying or seated leg curl', '3 × 10–12', '90 s']);
+    expect(ex[6]).toEqual(['Hip abduction machine', '3 × 12–15', '60 s']);
+    expect(ex[7]).toEqual(['Hip adduction machine', '3 × 12–15', '60 s']);
+    expect(ex[8]).toEqual(['Standing calf raise (loaded)', '3 × 10–15', '60 s']);
+  });
+  it('lean, on call and deload legs sessions include abductors and adductors; nights does not', () => {
+    for (const [k, si] of /** @type {const} */ ([['lean', 1], ['oncall', 1], ['deload', 1]])) {
+      expect(names(k, si)).toContain('Hip abduction machine');
+      expect(names(k, si)).toContain('Hip adduction machine');
+    }
+    expect(names('nights', 0)).not.toContain('Hip abduction machine');
+    expect(names('lean', 1).slice(0, 5)).toEqual(['Box jumps', 'Back squat', 'Lying or seated leg curl', 'Hip abduction machine', 'Hip adduction machine']);
+  });
+  it('pistol squats, ring hamstring curls and single-leg calf raises are gone everywhere', () => {
+    for (const k of WEEK_ORDER) for (const s of resolveWeek(k, lv(1, 2, 3)).sessions) for (const e of s.exercises) {
+      expect(e.name).not.toMatch(/pistol|Ring hamstring|Single-leg calf|back foot in a ring/i);
+    }
+  });
+  it('the Bulgarian split squat is the dumbbell version wherever it appears, including nights', () => {
+    expect(names('nights', 0)).toContain('Dumbbell Bulgarian split squat');
+    expect(names('oncall', 1)).toContain('Dumbbell Bulgarian split squat');
+  });
+  it('non-leg work is unchanged: pull and push days keep their ring exercises', () => {
+    expect(names('standard', 0)).toEqual(['[heavyPull]', 'Ring rows, feet raised', '[dragonFlag]', 'Ring face pulls', 'Ring biceps curls']);
+    expect(names('standard', 2)).toContain('Ring support hold, rings turned out');
+    expect(names('standard', 2)).toContain('Ring skull crushers');
+    expect(names('lean', 1).slice(5)).toEqual(['[mainPush]', 'Ring support hold, rings turned out']);
+    expect(names('oncall', 1).slice(-1)).toEqual(['Ring L-sit or tuck-sit hold']);
+    expect(names('deload', 1)).toEqual(expect.arrayContaining(['[mainPush]', 'Ring push-up plus', 'Ring support hold, rings turned out', 'Ring skull crushers']));
   });
 });

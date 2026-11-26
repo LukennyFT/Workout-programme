@@ -93,7 +93,6 @@ const CUE = {
   calf: 'Hold a dumbbell or use the machine. Full stretch at the bottom, pause for 1 s at the top, lower slowly.',
   support: 'Arms straight, rings by your hips, palms facing forward. Add 5 s each week.',
   pike: 'Hips high, head travels between the hands. Try ring pike push-ups when this feels easy.',
-  flys: 'Rings low with a slight bend in the elbows. Stop where the shoulders feel loaded but comfortable.',
   pushPlus: 'Rings low, feet on the floor. At the top, push the rings away until the shoulder blades spread apart and hold for 1 s.',
   skull: 'Rings at chest height, lean forward with the arms angled slightly overhead. Bend the elbows to bring the forehead toward the hands, 3 s down, then extend.',
   overhead: 'Face away from the anchor with the rings at chest height, lean forward with the arms overhead. Bend the elbows to lower your head between the hands, then extend. This adds elbow load on top of dips and heavy pulling: if your elbows ache, drop this one first.',
@@ -121,7 +120,6 @@ const hipAdduction = (/** @type {number} */ s) => fx('Hip adduction machine', s,
 const calf = (/** @type {number} */ s) => fx('Standing calf raise (loaded)', s, '10–15', '60 s', CUE.calf);
 const support = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Ring support hold, rings turned out', s, reps, '90 s', CUE.support);
 const pike = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Pike push-ups, feet raised', s, reps, '90 s', CUE.pike);
-const flys = (/** @type {number} */ s) => fx('Ring flys', s, '8–12', '60 s', CUE.flys);
 const pushPlus = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Ring push-up plus', s, reps, '60 s', CUE.pushPlus);
 const skull = (/** @type {number} */ s, reps = '10–12') => fx('Ring skull crushers', s, reps, '60 s', CUE.skull);
 const overhead = (/** @type {number} */ s) => fx('Overhead ring triceps extension', s, '10–12', '60 s', CUE.overhead);
@@ -160,9 +158,10 @@ export const WEEKS = {
       },
       {
         name: 'Push and core',
-        time: '65 min',
+        time: '50 min',
         warmUp: 'Shoulder circles, band or ring dislocates 2 × 10, ring support hold 2 × 15 s, push-ups 1 × 10.',
-        exercises: [clap(4), mainPush(4), pushPlus(3, '10–15'), support(3, '20–30 s'), pike(3, '6–10'), flys(3), skull(3), df(3), abRoller(3), legRaise(3)],
+        // Order matters: the moves you most want to progress come before the arms are tired.
+        exercises: [clap(3), pike(3, '6–10'), mainPush(4), df(3), abRoller(3), pushPlus(2, '10–15'), legRaise(3), skull(2)],
       },
       {
         name: 'Pull volume and explosive',

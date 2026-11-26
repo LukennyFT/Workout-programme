@@ -171,6 +171,7 @@ describe('week structure (rules that must survive)', () => {
   it('power sits first in standard sessions 2, 3 and 4', () => {
     expect(WEEKS.standard.sessions[1].exercises[0]).toMatchObject({ name: 'Box jumps' });
     expect(WEEKS.standard.sessions[2].exercises[0]).toMatchObject({ name: 'Clap push-ups' });
+    expect(WEEKS.standard.sessions[2].exercises[1]).toMatchObject({ name: 'Pike push-ups, feet raised' });
     expect(WEEKS.standard.sessions[3].exercises[0]).toMatchObject({ kind: 'ladder', variant: 'explosivePull' });
   });
   it('only on call and nights have snacks', () => {
@@ -231,12 +232,12 @@ describe('resolveExercise: ab roller (Appendix A)', () => {
 
 describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
   it('roller = 3: standard push-and-core roller is standing short-range with 3 ticks', () => {
-    const ex = resolveWeek('standard', lv(1, 2, 3, 3)).sessions[2].exercises[8];
+    const ex = resolveWeek('standard', lv(1, 2, 3, 3)).sessions[2].exercises[4];
     expect(ex.name).toBe('Standing short-range rollouts');
     expect(ex.sets).toBe(3);
   });
   it('roller = 0: it becomes kneeling short-range rollouts', () => {
-    expect(resolveWeek('standard', lv(1, 2, 3, 0)).sessions[2].exercises[8].name).toBe('Kneeling short-range rollouts');
+    expect(resolveWeek('standard', lv(1, 2, 3, 0)).sessions[2].exercises[4].name).toBe('Kneeling short-range rollouts');
   });
   it('roller replaces ring fallouts in standard and lean, and fallouts appear nowhere as an exercise', () => {
     for (const k of WEEK_ORDER) {
@@ -283,7 +284,7 @@ describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
     expect(WEEKS.oncall.sessions[1].warmUp).not.toMatch(/Scapular push-ups/);
   });
   it('session lengths changed by the update', () => {
-    expect([WEEKS.standard.sessions[2].time, WEEKS.standard.sessions[3].time, WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['65 min', '55 min', '60 min', '45 min']);
+    expect([WEEKS.standard.sessions[2].time, WEEKS.standard.sessions[3].time, WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['50 min', '55 min', '60 min', '45 min']);
   });
 });
 
@@ -324,10 +325,26 @@ describe('leg days use weights, and nothing else moved', () => {
   });
   it('non-leg work is unchanged: pull and push days keep their ring exercises', () => {
     expect(names('standard', 0)).toEqual(['[heavyPull]', 'Ring rows, feet raised', '[dragonFlag]', 'Ring face pulls', 'Ring biceps curls']);
-    expect(names('standard', 2)).toContain('Ring support hold, rings turned out');
     expect(names('standard', 2)).toContain('Ring skull crushers');
     expect(names('lean', 1).slice(5)).toEqual(['[mainPush]', 'Ring support hold, rings turned out']);
     expect(names('oncall', 1).slice(-1)).toEqual(['Ring L-sit or tuck-sit hold']);
     expect(names('deload', 1)).toEqual(expect.arrayContaining(['[mainPush]', 'Ring push-up plus', 'Ring support hold, rings turned out', 'Ring skull crushers']));
+  });
+});
+
+describe('push and core day (v4)', () => {
+  it('runs power, then pike push-ups, then the main push, with core before the triceps finisher', () => {
+    const names = resolveWeek('standard', lv(1, 2, 3, 1)).sessions[2].exercises.map((e) => `${e.name} ${e.sets}`);
+    expect(names).toEqual([
+      'Clap push-ups 3', 'Pike push-ups, feet raised 3', 'Ring dips 4', 'Tuck dragon flag 3',
+      'Kneeling full-range rollouts 3', 'Ring push-up plus 2', 'Hanging leg raises 3', 'Ring skull crushers 2',
+    ]);
+    expect(WEEKS.standard.sessions[2].time).toBe('50 min');
+  });
+  it('ring flys and the support-hold sets are gone from the push day; the support hold stays in its warm-up', () => {
+    const n = WEEKS.standard.sessions[2].exercises.map((e) => (e.kind === 'fixed' ? e.name : ''));
+    expect(n).not.toContain('Ring flys');
+    expect(n).not.toContain('Ring support hold, rings turned out');
+    expect(WEEKS.standard.sessions[2].warmUp).toMatch(/ring support hold 2 × 15 s/);
   });
 });

@@ -10,7 +10,7 @@ import { MAX_LEVEL } from './resolve.js';
 
 export const STORAGE_KEY = 'ring-program-v1';
 /** Bump when exercises are added, removed or reordered, and add a migration below. */
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 export const DEFAULT_LEVELS = /** @type {Levels} */ ({ df: 1, pu: 2, push: 3, roller: 1 });
 const MAX_NOTE = 2000;
 
@@ -92,6 +92,13 @@ const MIGRATIONS = [
       'lean|1': { 0: 0, 3: 5, 4: 6 },
       'oncall|1': { 0: 0, 1: 1, 2: 2, 5: 6 },
       'deload|1': { 0: 0, 3: 5, 4: 6, 5: 7, 6: 8 },
+    },
+  },
+  {
+    // v4: standard push-and-core day reordered and trimmed; ring flys and the support-hold sets removed.
+    to: 4,
+    moves: {
+      'standard|2': { 0: 0, 4: 1, 1: 2, 7: 3, 8: 4, 2: 5, 9: 6, 6: 7 },
     },
   },
 ];

@@ -1,7 +1,7 @@
 // @ts-check
 import { describe, it, expect } from 'vitest';
 import { LADDERS, WEEKS, WEEK_ORDER } from '../program/data.js';
-import { FUEL_RULES } from '../program/reference.js';
+import { FUEL_RULES, ROTA_RULES } from '../program/reference.js';
 import { resolveExercise, resolveWeek, moveUpText, tickLabel } from '../program/resolve.js';
 
 /** @typedef {import('../program/types').Levels} Levels */
@@ -171,7 +171,6 @@ describe('week structure (rules that must survive)', () => {
   it('power sits first in standard sessions 2, 3 and 4', () => {
     expect(WEEKS.standard.sessions[1].exercises[0]).toMatchObject({ name: 'Box jumps' });
     expect(WEEKS.standard.sessions[2].exercises[0]).toMatchObject({ name: 'Clap push-ups' });
-    expect(WEEKS.standard.sessions[2].exercises[1]).toMatchObject({ name: 'Pike push-ups, feet raised' });
     expect(WEEKS.standard.sessions[3].exercises[0]).toMatchObject({ kind: 'ladder', variant: 'explosivePull' });
   });
   it('only on call and nights have snacks', () => {
@@ -232,12 +231,12 @@ describe('resolveExercise: ab roller (Appendix A)', () => {
 
 describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
   it('roller = 3: standard push-and-core roller is standing short-range with 3 ticks', () => {
-    const ex = resolveWeek('standard', lv(1, 2, 3, 3)).sessions[2].exercises[4];
+    const ex = resolveWeek('standard', lv(1, 2, 3, 3)).sessions[2].exercises[3];
     expect(ex.name).toBe('Standing short-range rollouts');
     expect(ex.sets).toBe(3);
   });
   it('roller = 0: it becomes kneeling short-range rollouts', () => {
-    expect(resolveWeek('standard', lv(1, 2, 3, 0)).sessions[2].exercises[4].name).toBe('Kneeling short-range rollouts');
+    expect(resolveWeek('standard', lv(1, 2, 3, 0)).sessions[2].exercises[3].name).toBe('Kneeling short-range rollouts');
   });
   it('roller replaces ring fallouts in standard and lean, and fallouts appear nowhere as an exercise', () => {
     for (const k of WEEK_ORDER) {
@@ -250,28 +249,30 @@ describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
   it('the ladder note keeps the ring fallouts fallback', () => {
     expect(LADDERS.find((l) => l.key === 'roller')?.note).toBe('No roller to hand? Ring fallouts on your knees, 3 × 8–10, are the fallback.');
   });
-  it('standard week has 24 direct core sets and the roller does not replace hollow rocks', () => {
-    const core = /dragon|rollout|leg raises|hollow body rocks|L-sit/i;
+  it('standard week has 24 direct core sets; side planks replace hollow rocks on the pull-volume day', () => {
+    const core = /dragon|rollout|leg raises|hollow body rocks|side plank|L-sit/i;
     const sets = resolveWeek('standard', lv(1, 2, 3, 1)).sessions.flatMap((s) => s.exercises).filter((e) => core.test(e.name)).reduce((n, e) => n + e.sets, 0);
     expect(sets).toBe(24);
-    expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Hollow body rocks')).toBe(true);
+    expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Side plank')).toBe(true);
+    expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Hollow body rocks')).toBe(false);
   });
   const OVERHEAD = 'Overhead ring triceps extension';
   const names = (/** @type {import('../program/types').WeekKey} */ k) => WEEKS[k].sessions.flatMap((s) => s.exercises).map((e) => (e.kind === 'fixed' ? e.name : ''));
-  it('overhead extension is in the standard pull-volume day only', () => {
-    expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === OVERHEAD)).toBe(true);
-    for (const k of /** @type {const} */ (['lean', 'oncall', 'nights', 'deload'])) expect(names(k)).not.toContain(OVERHEAD);
+  it('the overhead extension is gone; pike push-ups take its place on the pull-volume day', () => {
+    for (const k of WEEK_ORDER) expect(names(k)).not.toContain(OVERHEAD);
+    expect(WEEKS.standard.sessions[3].exercises[3]).toMatchObject({ name: 'Pike push-ups, feet raised', sets: 3 });
+    expect(names('standard').filter((n) => n === 'Pike push-ups, feet raised')).toHaveLength(1);
   });
-  it('skull crushers: push day, lean push/pull/core day and deload session 2, a gap from the overhead extension', () => {
+  it('skull crushers: push day, lean push/pull/core day and deload session 2', () => {
     expect(WEEKS.standard.sessions[2].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring skull crushers')).toBe(true);
     expect(WEEKS.lean.sessions[2].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring skull crushers')).toBe(true);
     expect(WEEKS.deload.sessions[1].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring skull crushers')).toBe(true);
   });
-  it('the elbow warning is on the overhead extension, the standard notes and the tendons line', () => {
-    const ex = WEEKS.standard.sessions[3].exercises.find((e) => e.kind === 'fixed' && e.name === OVERHEAD);
-    expect(ex && ex.kind === 'fixed' && ex.cue).toMatch(/if your elbows ache, drop this one first\./);
-    expect(WEEKS.standard.notes).toContain('If your elbows start to ache, drop the overhead ring triceps extension first.');
-    expect(FUEL_RULES.find(([t]) => t === 'Tendons.')?.[1]).toMatch(/If your elbows ache, drop the overhead ring triceps extension first\.$/);
+  it('the elbow warning is on skull crushers, the standard notes and the tendons line', () => {
+    const ex = WEEKS.standard.sessions[2].exercises.find((e) => e.kind === 'fixed' && e.name === 'Ring skull crushers');
+    expect(ex && ex.kind === 'fixed' && ex.cue).toMatch(/If your elbows ache, drop this one first\.$/);
+    expect(WEEKS.standard.notes).toContain('If your elbows start to ache, drop the skull crushers first.');
+    expect(FUEL_RULES.find(([t]) => t === 'Tendons.')?.[1]).toMatch(/If your elbows ache, drop the skull crushers first\.$/);
   });
   it('serratus: push-up plus on push days, scapular push-ups in pull-day warm-ups, nothing on legs day', () => {
     const plus = (/** @type {import('../program/types').WeekKey} */ k, /** @type {number} */ si) => WEEKS[k].sessions[si].exercises.some((e) => e.kind === 'fixed' && e.name === 'Ring push-up plus');
@@ -284,7 +285,9 @@ describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
     expect(WEEKS.oncall.sessions[1].warmUp).not.toMatch(/Scapular push-ups/);
   });
   it('session lengths changed by the update', () => {
-    expect([WEEKS.standard.sessions[2].time, WEEKS.standard.sessions[3].time, WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['50 min', '55 min', '60 min', '45 min']);
+    expect(WEEKS.standard.sessions.map((x) => x.time)).toEqual(['55 min', '60 min', '45 min', '55 min']);
+    expect([WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['60 min', '45 min']);
+    expect(WEEKS.standard.meta).toBe('4 sessions · 55 min');
   });
 });
 
@@ -292,19 +295,19 @@ describe('leg days use weights, and nothing else moved', () => {
   const names = (/** @type {import('../program/types').WeekKey} */ k, /** @type {number} */ si) =>
     WEEKS[k].sessions[si].exercises.map((e) => (e.kind === 'fixed' ? e.name : `[${e.variant}]`));
 
-  it('standard legs day: power first, then squat, RDL, split squat, curl, abductors, adductors, calves', () => {
+  it('standard legs day: power first, then squat, RDL, split squat, curl paired with calves, abductors paired with adductors', () => {
     expect(names('standard', 1)).toEqual([
       'Box jumps', 'Broad jumps', 'Back squat', 'Romanian deadlift', 'Dumbbell Bulgarian split squat',
-      'Lying or seated leg curl', 'Hip abduction machine', 'Hip adduction machine', 'Standing calf raise (loaded)',
+      'Lying or seated leg curl', 'Standing calf raise (loaded)', 'Hip abduction machine', 'Hip adduction machine',
     ]);
     const ex = resolveWeek('standard', lv(1, 2, 3)).sessions[1].exercises.map((e) => [e.name, e.dose, e.rest]);
     expect(ex[2]).toEqual(['Back squat', '4 × 5–8', '2–3 min']);
     expect(ex[3]).toEqual(['Romanian deadlift', '3 × 8–10', '2 min']);
     expect(ex[4]).toEqual(['Dumbbell Bulgarian split squat', '3 × 8–10 per leg', '90 s']);
     expect(ex[5]).toEqual(['Lying or seated leg curl', '3 × 10–12', '90 s']);
-    expect(ex[6]).toEqual(['Hip abduction machine', '3 × 12–15', '60 s']);
-    expect(ex[7]).toEqual(['Hip adduction machine', '3 × 12–15', '60 s']);
-    expect(ex[8]).toEqual(['Standing calf raise (loaded)', '3 × 10–15', '60 s']);
+    expect(ex[6]).toEqual(['Standing calf raise (loaded)', '3 × 10–15', '60 s']);
+    expect(ex[7]).toEqual(['Hip abduction machine', '3 × 12–15', '60 s']);
+    expect(ex[8]).toEqual(['Hip adduction machine', '3 × 12–15', '60 s']);
   });
   it('lean, on call and deload legs sessions include abductors and adductors; nights does not', () => {
     for (const [k, si] of /** @type {const} */ ([['lean', 1], ['oncall', 1], ['deload', 1]])) {
@@ -323,8 +326,8 @@ describe('leg days use weights, and nothing else moved', () => {
     expect(names('nights', 0)).toContain('Dumbbell Bulgarian split squat');
     expect(names('oncall', 1)).toContain('Dumbbell Bulgarian split squat');
   });
-  it('non-leg work is unchanged: pull and push days keep their ring exercises', () => {
-    expect(names('standard', 0)).toEqual(['[heavyPull]', 'Ring rows, feet raised', '[dragonFlag]', 'Ring face pulls', 'Ring biceps curls']);
+  it('pull and push days keep their ring exercises; only the curls moved to dumbbells', () => {
+    expect(names('standard', 0)).toEqual(['[heavyPull]', 'Ring rows, feet raised', '[dragonFlag]', 'Ring face pulls', 'Dumbbell biceps curls']);
     expect(names('standard', 2)).toContain('Ring skull crushers');
     expect(names('lean', 1).slice(5)).toEqual(['[mainPush]', 'Ring support hold, rings turned out']);
     expect(names('oncall', 1).slice(-1)).toEqual(['Ring L-sit or tuck-sit hold']);
@@ -332,19 +335,65 @@ describe('leg days use weights, and nothing else moved', () => {
   });
 });
 
-describe('push and core day (v4)', () => {
-  it('runs power, then pike push-ups, then the main push, with core before the triceps finisher', () => {
+describe('push and core day', () => {
+  it('runs power, then the main push, with core before the triceps finisher', () => {
     const names = resolveWeek('standard', lv(1, 2, 3, 1)).sessions[2].exercises.map((e) => `${e.name} ${e.sets}`);
     expect(names).toEqual([
-      'Clap push-ups 3', 'Pike push-ups, feet raised 3', 'Ring dips 4', 'Tuck dragon flag 3',
-      'Kneeling full-range rollouts 3', 'Ring push-up plus 2', 'Hanging leg raises 3', 'Ring skull crushers 2',
+      'Clap push-ups 3', 'Ring dips 4', 'Tuck dragon flag 3', 'Kneeling full-range rollouts 3',
+      'Ring push-up plus 2', 'Hanging leg raises 3', 'Ring skull crushers 2',
     ]);
-    expect(WEEKS.standard.sessions[2].time).toBe('50 min');
   });
   it('ring flys and the support-hold sets are gone from the push day; the support hold stays in its warm-up', () => {
     const n = WEEKS.standard.sessions[2].exercises.map((e) => (e.kind === 'fixed' ? e.name : ''));
     expect(n).not.toContain('Ring flys');
     expect(n).not.toContain('Ring support hold, rings turned out');
     expect(WEEKS.standard.sessions[2].warmUp).toMatch(/ring support hold 2 × 15 s/);
+  });
+});
+
+describe('lean push, pull and core day', () => {
+  it('power first, pike push-ups while fresh, core before the triceps finisher', () => {
+    const n = resolveWeek('lean', lv(1, 2, 3, 1)).sessions[2].exercises.map((e) => e.name);
+    expect(n).toEqual([
+      'Explosive pull-ups', 'Pike push-ups, feet raised', 'Ring dips', 'Ring rows, palms up', 'Tuck dragon flag',
+      'Kneeling full-range rollouts', 'Ring push-up plus', 'Ring L-sit or tuck-sit hold', 'Ring skull crushers',
+    ]);
+  });
+});
+
+describe('supersets, short-on-time and progression prompts', () => {
+  it('pairs non-competing exercises in both directions', () => {
+    const legs = resolveWeek('standard', lv(1, 2, 3)).sessions[1].exercises;
+    const pair = Object.fromEntries(legs.filter((e) => e.pair).map((e) => [e.name, e.pair]));
+    expect(pair).toEqual({
+      'Lying or seated leg curl': 'Standing calf raise (loaded)', 'Standing calf raise (loaded)': 'Lying or seated leg curl',
+      'Hip abduction machine': 'Hip adduction machine', 'Hip adduction machine': 'Hip abduction machine',
+    });
+    const s1 = resolveWeek('standard', lv(1, 2, 3)).sessions[0].exercises;
+    expect(s1[3].pair).toBe('Dumbbell biceps curls');
+    expect(s1[4].pair).toBe('Ring face pulls');
+  });
+  it('every standard session and the long lean sessions name a minimum', () => {
+    expect(WEEKS.standard.sessions.map((x) => x.minimum)).toEqual([3, 4, 4, 4]);
+    expect(WEEKS.lean.sessions[2].minimum).toBe(4);
+    for (const k of /** @type {const} */ (['oncall', 'nights', 'deload'])) for (const x of WEEKS[k].sessions) expect(x.minimum).toBeUndefined();
+  });
+  it('every fixed exercise in the standard week has a progression prompt', () => {
+    for (const s of resolveWeek('standard', lv(1, 2, 3)).sessions) {
+      s.session.exercises.forEach((spec, i) => {
+        if (spec.kind === 'fixed') expect(s.exercises[i].progress, spec.name).toBeTruthy();
+        else expect(s.exercises[i].progress).toBeUndefined();
+      });
+    }
+  });
+  it('maintenance weeks show no progression prompts', () => {
+    for (const k of /** @type {const} */ (['lean', 'oncall', 'nights', 'deload'])) {
+      for (const s of resolveWeek(k, lv(1, 2, 3)).sessions) for (const e of s.exercises) expect(e.progress).toBeUndefined();
+    }
+  });
+  it('the sleep rule cuts a set off heavy compound lifts and keeps isolation work', () => {
+    const sleep = ROTA_RULES.find(([t]) => t === 'Sleep first.')?.[1];
+    expect(sleep).toMatch(/take one set off the heavy compound lifts \(squats, dips and weighted pulls\)/);
+    expect(sleep).toMatch(/Lighter isolation work can stay as written\.$/);
   });
 });

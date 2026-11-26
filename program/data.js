@@ -5,6 +5,7 @@
 /** @typedef {import('./types').WeekType} WeekType */
 /** @typedef {import('./types').WeekKey} WeekKey */
 /** @typedef {import('./types').ExerciseSpec} ExerciseSpec */
+/** @typedef {Extract<ExerciseSpec, { kind: 'fixed' }>} FixedSpec */
 /** @typedef {import('./types').Variant} Variant */
 /** @typedef {import('./types').LadderKey} LadderKey */
 
@@ -64,8 +65,19 @@ export const WEEK_ORDER = ['standard', 'lean', 'oncall', 'nights', 'deload'];
 
 // ---- spec builders (plain data out) ----
 
-/** @param {string} name @param {number} sets @param {string} reps @param {string} rest @param {string} cue @returns {ExerciseSpec} */
-const fx = (name, sets, reps, rest, cue) => ({ kind: 'fixed', name, sets, dose: `${sets} × ${reps}`, rest, cue });
+/** @param {string} name @param {number} sets @param {string} reps @param {string} rest @param {string} cue @returns {FixedSpec} */
+const fx = (name, sets, reps, rest, cue) => {
+  /** @type {FixedSpec} */
+  const spec = { kind: 'fixed', name, sets, dose: `${sets} × ${reps}`, rest, cue };
+  if (PROGRESS[name]) spec.progress = PROGRESS[name];
+  return spec;
+};
+
+/**
+ * Alternate sets of two exercises that do not compete, resting after each pair. Saves time without cutting sets.
+ * @param {FixedSpec} a @param {FixedSpec} b @returns {FixedSpec[]}
+ */
+const paired = (a, b) => [{ ...a, pair: b.name }, { ...b, pair: a.name }];
 
 /** @param {LadderKey} ladder @param {Variant} variant @param {number} [sets] @returns {ExerciseSpec} */
 const lad = (ladder, variant, sets) => (sets === undefined ? { kind: 'ladder', ladder, variant } : { kind: 'ladder', ladder, variant, sets });
@@ -81,21 +93,21 @@ const CUE = {
   rowsFeet: 'Rings at waist height, feet on a bench. Chest to the rings, 1 s squeeze, 2 s lowering.',
   rowsPalmsUp: 'Rings at waist height. Elbows tight to the ribs, curl the rings to your lower chest.',
   facePulls: 'Rings at head height. Pull toward your forehead with the elbows high.',
-  curls: 'Lean back with palms up and keep the elbows still. Curl the hands to your temples.',
+  curls: 'Stand tall with the elbows by your sides. Curl without swinging and take 2 s to lower.',
   box: 'Jump onto a box and land quietly, then step down. Reset for every rep. Pick a height you can land softly.',
   broad: 'Jump for distance and hold the landing for 2 s. Walk back between reps.',
-  squat: 'Bar on the upper back, feet shoulder-width. Brace, squat to at least parallel and stand up with a flat back. Add 5 kg once every set hits the top of the range.',
+  squat: 'Bar on the upper back, feet shoulder-width. Brace, squat to at least parallel and stand up with a flat back.',
   rdl: 'Slight bend in the knees. Push the hips back with the bar close to the legs until the hamstrings stretch, then drive the hips forward. Keep the back flat.',
-  bss: 'Back foot on a bench, a dumbbell in each hand. 3 s lowering. Add weight once you hit the top of the range on every set.',
+  bss: 'Back foot on a bench, a dumbbell in each hand. 3 s lowering.',
   legCurl: 'Curl the weight up under control and take 3 s to lower it. Keep the hips on the pad.',
   abduct: 'Sit tall with the pads on the outside of the knees. Press out under control, pause for 1 s, then return slowly.',
   adduct: 'Sit tall with the pads on the inside of the knees. Squeeze in under control, pause for 1 s, then return slowly.',
   calf: 'Hold a dumbbell or use the machine. Full stretch at the bottom, pause for 1 s at the top, lower slowly.',
   support: 'Arms straight, rings by your hips, palms facing forward. Add 5 s each week.',
-  pike: 'Hips high, head travels between the hands. Try ring pike push-ups when this feels easy.',
+  pike: 'Hips high, head travels between the hands.',
   pushPlus: 'Rings low, feet on the floor. At the top, push the rings away until the shoulder blades spread apart and hold for 1 s.',
-  skull: 'Rings at chest height, lean forward with the arms angled slightly overhead. Bend the elbows to bring the forehead toward the hands, 3 s down, then extend.',
-  overhead: 'Face away from the anchor with the rings at chest height, lean forward with the arms overhead. Bend the elbows to lower your head between the hands, then extend. This adds elbow load on top of dips and heavy pulling: if your elbows ache, drop this one first.',
+  skull: 'Rings at chest height, lean forward with the arms angled slightly overhead. Bend the elbows to bring the forehead toward the hands, 3 s down, then extend. If your elbows ache, drop this one first.',
+  sidePlank: 'On your forearm with the elbow under the shoulder. Lift the hips so the body is straight from head to feet and do not let them sag. Hold, then switch sides.',
   legRaise: 'No swing. Toes to bar if you can, otherwise knees to elbows.',
   hollow: 'Lower back pinned to the floor, ribs down.',
   lsit: 'Arms locked, shoulders pushed down. Tuck if the legs will not stay straight.',
@@ -103,12 +115,43 @@ const CUE = {
   hang: 'Shoulders active, ribs down.',
 };
 
+/**
+ * How to make each fixed exercise harder once every set reaches the top of its range for two sessions running.
+ * Ladder exercises progress through their ladders instead.
+ * @type {Record<string, string>}
+ */
+const PROGRESS = {
+  'Ring rows, feet raised': 'Raise the feet higher or lower the rings so the body is more horizontal.',
+  'Ring rows, palms up': 'Walk the feet forward so the body is more horizontal.',
+  'Ring face pulls': 'Lean back further while keeping the elbows high.',
+  'Dumbbell biceps curls': 'Add 1–2 kg once every set reaches 12 reps.',
+  'Box jumps': 'Raise the box only when every landing is quiet. Keep the reps low.',
+  'Broad jumps': 'Try to beat your best distance on the first rep. Keep the reps low.',
+  'Back squat': 'Add 5 kg once every set reaches 8 reps.',
+  'Romanian deadlift': 'Add 5 kg once every set reaches 10 reps.',
+  'Dumbbell Bulgarian split squat': 'Add 2 kg per hand once every set reaches 10 reps per leg.',
+  'Lying or seated leg curl': 'Add one plate once every set reaches 12 reps.',
+  'Hip abduction machine': 'Add one plate once every set reaches 15 reps.',
+  'Hip adduction machine': 'Add one plate once every set reaches 15 reps.',
+  'Standing calf raise (loaded)': 'Add weight once every set reaches 15 reps.',
+  'Ring support hold, rings turned out': 'Add 5 s each week up to 45 s.',
+  'Pike push-ups, feet raised': 'Raise the feet higher, then move to ring pike push-ups.',
+  'Ring push-up plus': 'Raise the feet on a bench once every set reaches 15 reps.',
+  'Ring skull crushers': 'Lower the rings or step the feet back so you lean further.',
+  'Hanging leg raises': 'Once every set reaches 12 with no swing, straighten the legs, then work toward toes to bar.',
+  'Hollow body rocks': 'Hold the arms and legs closer to the floor.',
+  'Ring L-sit or tuck-sit hold': 'Straighten one leg, then both, as the tuck gets easy.',
+  'Clap push-ups': 'Push higher off the floor. Keep the reps at 3 and rest fully.',
+  'Dead hang': 'Add 10 s, then hold a light weight.',
+  'Side plank': 'Add 5 s each week up to 60 s, then lift the top leg.',
+};
+
 const SCAP = ' Scapular push-ups 2 × 10: arms straight, push the floor away so the shoulder blades spread, then let them come back together.';
 
 const rowsFeet = (/** @type {number} */ s, reps = '8–10') => fx('Ring rows, feet raised', s, reps, '90 s', CUE.rowsFeet);
 const rowsPalmsUp = (/** @type {number} */ s) => fx('Ring rows, palms up', s, '10–12', '75 s', CUE.rowsPalmsUp);
 const facePulls = (/** @type {number} */ s) => fx('Ring face pulls', s, '12–15', '60 s', CUE.facePulls);
-const curls = (/** @type {number} */ s) => fx('Ring biceps curls', s, '10–12', '60 s', CUE.curls);
+const curls = (/** @type {number} */ s) => fx('Dumbbell biceps curls', s, '10–12', '60 s', CUE.curls);
 const boxJumps = (/** @type {number} */ s, reps = '4 reps') => fx('Box jumps', s, reps, '90 s', CUE.box);
 const broad = (/** @type {number} */ s) => fx('Broad jumps', s, '3 reps', '90 s', CUE.broad);
 const backSquat = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Back squat', s, reps, '2–3 min', CUE.squat);
@@ -122,7 +165,7 @@ const support = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Rin
 const pike = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Pike push-ups, feet raised', s, reps, '90 s', CUE.pike);
 const pushPlus = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Ring push-up plus', s, reps, '60 s', CUE.pushPlus);
 const skull = (/** @type {number} */ s, reps = '10–12') => fx('Ring skull crushers', s, reps, '60 s', CUE.skull);
-const overhead = (/** @type {number} */ s) => fx('Overhead ring triceps extension', s, '10–12', '60 s', CUE.overhead);
+const sidePlank = (/** @type {number} */ s) => fx('Side plank', s, '20–40 s per side', '45 s', CUE.sidePlank);
 const legRaise = (/** @type {number} */ s) => fx('Hanging leg raises', s, '8–12', '60 s', CUE.legRaise);
 const hollowRocks = (/** @type {number} */ s) => fx('Hollow body rocks', s, '15–20', '45 s', CUE.hollow);
 const lsit = (/** @type {number} */ s) => fx('Ring L-sit or tuck-sit hold', s, '10–20 s', '60 s', CUE.lsit);
@@ -134,40 +177,50 @@ export const WEEKS = {
   standard: {
     key: 'standard',
     name: 'Standard',
-    meta: '4 sessions · 60 min',
+    meta: '4 sessions · 55 min',
     whenToUse:
       'Four free days, or three free days plus a short shift you can train around. This is the full program: pulling twice, legs and power once, pushing and core once, and dragon flag work three times.',
-    facts: [['Sessions', '4'], ['Length', 'About 60 min'], ['Effort', '2 reps in reserve']],
+    facts: [['Sessions', '4'], ['Length', 'About 55 min'], ['Effort', '2 reps in reserve']],
     notes: [
       'Keep at least 48 hours between the two pull sessions.',
       'If you can only fit three of the four, use the lean week instead of dropping a random session.',
-      'If your elbows start to ache, drop the overhead ring triceps extension first.',
+      'If your elbows start to ache, drop the skull crushers first.',
+      'Short on time? Each session says which exercises to do first. Stop there rather than rushing the rest.',
     ],
     sessions: [
       {
         name: 'Pull strength and dragon flag',
-        time: '60 min',
+        time: '55 min',
         warmUp: 'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, hollow hold 2 × 20 s, then one light set of your first exercise.' + SCAP,
-        exercises: [heavyPull(5), rowsFeet(4), df(5), facePulls(3), curls(3)],
+        minimum: 3,
+        exercises: [heavyPull(5), rowsFeet(4), df(5), ...paired(facePulls(3), curls(3))],
       },
       {
         name: 'Legs and power',
-        time: '65 min',
+        time: '60 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
-        exercises: [boxJumps(4), broad(3), backSquat(4, '5–8'), rdl(3), bss(3, '8–10 per leg'), legCurl(3, '10–12'), hipAbduction(3), hipAdduction(3), calf(3)],
+        minimum: 4,
+        exercises: [
+          boxJumps(4), broad(3), backSquat(4, '5–8'), rdl(3), bss(3, '8–10 per leg'),
+          ...paired(legCurl(3, '10–12'), calf(3)),
+          ...paired(hipAbduction(3), hipAdduction(3)),
+        ],
       },
       {
         name: 'Push and core',
-        time: '50 min',
+        time: '45 min',
         warmUp: 'Shoulder circles, band or ring dislocates 2 × 10, ring support hold 2 × 15 s, push-ups 1 × 10.',
+        minimum: 4,
         // Order matters: the moves you most want to progress come before the arms are tired.
-        exercises: [clap(3), pike(3, '6–10'), mainPush(4), df(3), abRoller(3), pushPlus(2, '10–15'), legRaise(3), skull(2)],
+        exercises: [clap(3), mainPush(4), df(3), abRoller(3), pushPlus(2, '10–15'), legRaise(3), skull(2)],
       },
       {
         name: 'Pull volume and explosive',
         time: '55 min',
         warmUp: 'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, one light explosive rep.' + SCAP,
-        exercises: [explosivePull(4), volumeBlock(), rowsPalmsUp(3), overhead(3), df(3), hollowRocks(3), lsit(4)],
+        minimum: 4,
+        // Pike push-ups live here so shoulders get a second, fresh pushing session each week.
+        exercises: [explosivePull(4), volumeBlock(), rowsPalmsUp(3), pike(3, '6–10'), df(3), sidePlank(3), lsit(4)],
       },
     ],
   },
@@ -192,13 +245,15 @@ export const WEEKS = {
         name: 'Legs, power and push',
         time: '55 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
-        exercises: [boxJumps(3), backSquat(3, '6–8'), legCurl(3, '8–10'), hipAbduction(2), hipAdduction(2), mainPush(3), support(2, '20–30 s')],
+        exercises: [boxJumps(3), backSquat(3, '6–8'), legCurl(3, '8–10'), ...paired(hipAbduction(2), hipAdduction(2)), mainPush(3), support(2, '20–30 s')],
       },
       {
         name: 'Push, pull and core',
         time: '60 min',
         warmUp: 'Shoulder circles, ring dislocates 2 × 10, scapular pull-ups 2 × 8, ring support hold 2 × 15 s.' + SCAP,
-        exercises: [explosivePull(3), mainPush(4), pushPlus(2, '10–15'), rowsPalmsUp(4), pike(3, '6–8'), skull(3), df(3), abRoller(3), lsit(3)],
+        minimum: 4,
+        // Power first, then pike push-ups while fresh; core before the triceps finisher.
+        exercises: [explosivePull(3), pike(3, '6–8'), mainPush(4), rowsPalmsUp(4), df(3), abRoller(3), pushPlus(2, '10–15'), lsit(3), skull(3)],
       },
     ],
   },
@@ -232,7 +287,7 @@ export const WEEKS = {
         name: 'Legs and power',
         time: '35 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, pogo hops 2 × 20.',
-        exercises: [broad(3), bss(4, '6–8 per leg'), explosivePull(3), legCurl(3, '10'), hipAbduction(2), hipAdduction(2), lsit(3)],
+        exercises: [broad(3), bss(4, '6–8 per leg'), explosivePull(3), legCurl(3, '10'), ...paired(hipAbduction(2), hipAdduction(2)), lsit(3)],
       },
     ],
   },
@@ -288,7 +343,7 @@ export const WEEKS = {
         name: 'Legs and push, easy',
         time: '45 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, ring support hold 2 × 15 s.',
-        exercises: [boxJumps(2, '3 reps'), backSquat(2, '5'), legCurl(2, '8'), hipAbduction(2), hipAdduction(2), mainPush(3), pushPlus(2, '10'), support(2, '20 s'), skull(2, '8'), calf(2)],
+        exercises: [boxJumps(2, '3 reps'), backSquat(2, '5'), legCurl(2, '8'), ...paired(hipAbduction(2), hipAdduction(2)), mainPush(3), pushPlus(2, '10'), support(2, '20 s'), skull(2, '8'), calf(2)],
       },
       {
         name: 'Skills and mobility',

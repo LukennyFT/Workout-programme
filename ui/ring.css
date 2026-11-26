@@ -128,3 +128,4 @@
 .skin-ring .ladder li.here span{color:var(--ink)}
 .skin-ring footer{margin-top:44px;font-size:.9rem;color:var(--muted)}
 .skin-ring .note summary::-webkit-details-marker{display:none}
+.skin-ring .ex-sub strong{color:var(--ink)}

@@ -11,13 +11,21 @@ export interface Ladder {
 }
 
 export type ExerciseSpec =
-  | { kind: 'fixed'; name: string; sets: number; dose: string; rest: string; cue: string }
+  | {
+      kind: 'fixed'; name: string; sets: number; dose: string; rest: string; cue: string;
+      /** How to make it harder once every set reaches the top of the range. Shown in the standard week only. */
+      progress?: string;
+      /** Name of the exercise to alternate sets with. */
+      pair?: string;
+    }
   | { kind: 'ladder'; ladder: LadderKey; variant: Variant; sets?: number };
 
 export interface Session {
   name: string;
   time: string;
   warmUp: string;
+  /** If set, the first N exercises are the minimum to do when short on time. */
+  minimum?: number;
   exercises: ExerciseSpec[];
 }
 
@@ -51,6 +59,8 @@ export interface ResolvedExercise {
   dose: string;
   rest: string;
   cue: string;
+  progress?: string;
+  pair?: string;
 }
 
 export interface StorageLike {

@@ -77,7 +77,11 @@ const ROLLER = [
  */
 export function resolveExercise(spec, levels) {
   if (spec.kind === 'fixed') {
-    return { name: spec.name, sets: spec.sets, dose: spec.dose, rest: spec.rest, cue: spec.cue };
+    /** @type {ResolvedExercise} */
+    const r = { name: spec.name, sets: spec.sets, dose: spec.dose, rest: spec.rest, cue: spec.cue };
+    if (spec.progress) r.progress = spec.progress;
+    if (spec.pair) r.pair = spec.pair;
+    return r;
   }
   const level = levels[spec.ladder];
   const s = spec.sets ?? 0;
@@ -122,7 +126,12 @@ export function resolveWeek(weekKey, levels) {
     week,
     sessions: week.sessions.map((session) => ({
       session,
-      exercises: session.exercises.map((spec) => resolveExercise(spec, levels)),
+      exercises: session.exercises.map((spec) => {
+        const ex = resolveExercise(spec, levels);
+        // Lean, on-call, nights and deload weeks are maintenance: no progression prompts there.
+        if (weekKey !== 'standard') delete ex.progress;
+        return ex;
+      }),
     })),
   };
 }

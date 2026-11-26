@@ -35,6 +35,8 @@ function Exercise({ store, state, si, ei, ex }) {
   return html`<li class="ex">
     <div class="ex-head"><span class="ex-name">${ex.name}</span><span class="ex-dose">${ex.dose}</span></div>
     <div class="ex-sub">${ex.rest ? `Rest ${ex.rest}. ` : ''}${ex.cue}</div>
+    ${ex.pair && html`<div class="ex-sub"><strong>Superset with ${ex.pair.charAt(0).toLowerCase() + ex.pair.slice(1)}.</strong> One set of each, then rest.</div>`}
+    ${ex.progress && html`<div class="ex-sub"><strong>To progress.</strong> ${ex.progress}</div>`}
     <div class="sets">
       ${Array.from({ length: ex.sets }, (_, k) => html`<${Tick}
         key=${k}
@@ -69,6 +71,10 @@ function SessionBlock({ store, state, si, s, exercises }) {
       <span class="bar" aria-hidden="true"><span style=${{ width: pct + '%' }}></span></span>
     </summary>
     <p class="warm"><strong>Warm-up.</strong> ${s.warmUp}</p>
+    ${s.minimum && html`<p class="warm"><strong>Short on time?</strong> Do the first ${s.minimum} and stop: ${exercises
+      .slice(0, s.minimum)
+      .map((e) => e.name)
+      .join(', ')}.</p>`}
     <ul class="exlist">
       ${exercises.map((ex, ei) => html`<${Exercise} key=${ei} store=${store} state=${state} si=${si} ei=${ei} ex=${ex} />`)}
     </ul>

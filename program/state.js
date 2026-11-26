@@ -10,7 +10,7 @@ import { MAX_LEVEL } from './resolve.js';
 
 export const STORAGE_KEY = 'ring-program-v1';
 /** Bump when exercises are added, removed or reordered, and add a migration below. */
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 export const DEFAULT_LEVELS = /** @type {Levels} */ ({ df: 1, pu: 2, push: 3, roller: 1 });
 const MAX_NOTE = 2000;
 
@@ -99,6 +99,17 @@ const MIGRATIONS = [
     to: 4,
     moves: {
       'standard|2': { 0: 0, 4: 1, 1: 2, 7: 3, 8: 4, 2: 5, 9: 6, 6: 7 },
+    },
+  },
+  {
+    // v5: pike push-ups moved to the pull-volume day (replacing the overhead extension), side plank replaced
+    // hollow rocks there, calf raises paired with leg curls, lean push/pull/core day reordered.
+    to: 5,
+    moves: {
+      'standard|1': { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 7, 7: 8, 8: 6 },
+      'standard|2': { 0: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 },
+      'standard|3': { 0: 0, 1: 1, 2: 2, 4: 4, 6: 6 },
+      'lean|2': { 0: 0, 4: 1, 1: 2, 3: 3, 6: 4, 7: 5, 2: 6, 8: 7, 5: 8 },
     },
   },
 ];

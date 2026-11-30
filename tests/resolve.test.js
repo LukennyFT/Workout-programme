@@ -46,7 +46,7 @@ describe('resolveExercise: heavy pull', () => {
     ['Strict pull-ups', '4 × max − 2 reps'],
     ['Strict pull-ups', '4 × max − 2 reps'],
     ['Weighted pull-ups', '4 × 5 reps'],
-    ['Weighted ring pull-ups', '4 × 3–5 reps'],
+    ['Weighted pull-ups', '4 × 3–5 reps'],
   ];
   it.each(expected.map((e, i) => [i, ...e]))('level %i', (i, name, dose) => {
     const r = resolveExercise(ladder('pu', 'heavyPull'), lv(0, /** @type {number} */ (i), 0));
@@ -62,7 +62,7 @@ describe('resolveExercise: pull volume block', () => {
     ['Pull-up EMOM', 8, '8 min, half your max reps', 'On the minute'],
     ['Pull-up EMOM', 8, '8 min, half your max reps', 'On the minute'],
     ['Pull-up EMOM', 10, '10 min, 5 reps', 'On the minute'],
-    ['Weighted pull-up EMOM', 10, '10 min, 4 reps', 'On the minute'],
+    ['Weighted ring pull-up EMOM', 10, '10 min, 4 reps', 'On the minute'],
   ];
   it.each(expected.map((e, i) => [i, ...e]))('level %i', (i, name, sets, dose, rest) => {
     const spec = { kind: /** @type {const} */ ('ladder'), ladder: /** @type {const} */ ('pu'), variant: /** @type {const} */ ('volumeBlock') };
@@ -395,5 +395,20 @@ describe('supersets, short-on-time and progression prompts', () => {
     const sleep = ROTA_RULES.find(([t]) => t === 'Sleep first.')?.[1];
     expect(sleep).toMatch(/take one set off the heavy compound lifts \(squats, dips and weighted pulls\)/);
     expect(sleep).toMatch(/Lighter isolation work can stay as written\.$/);
+  });
+});
+
+describe('pull-up ladder: load on the bar first, rings for volume', () => {
+  it('names steps 3 and 4 for what you actually do', () => {
+    expect(LADDERS[1].steps.map((x) => x.name).slice(3)).toEqual(['Weighted pull-ups (bar)', 'Heavy weighted pull-ups, ring volume']);
+  });
+  it('heavy sets stay on the bar at steps 3 and 4; rings only appear in the step 4 volume block', () => {
+    for (const lvl of [3, 4]) {
+      const s1 = resolveWeek('standard', lv(1, lvl, 3)).sessions[0].exercises[0];
+      expect(s1.name).toBe('Weighted pull-ups');
+      expect(s1.name).not.toMatch(/ring/i);
+    }
+    expect(resolveWeek('standard', lv(1, 3, 3)).sessions[3].exercises[1].name).toBe('Pull-up EMOM');
+    expect(resolveWeek('standard', lv(1, 4, 3)).sessions[3].exercises[1].name).toBe('Weighted ring pull-up EMOM');
   });
 });

@@ -30,7 +30,7 @@ const HEAVY = [
   { name: 'Strict pull-ups', reps: 'max − 2 reps', rest: '2–3 min', cue: STRICT_CUE },
   { name: 'Strict pull-ups', reps: 'max − 2 reps', rest: '2–3 min', cue: STRICT_CUE },
   { name: 'Weighted pull-ups', reps: '5 reps', rest: '2–3 min', cue: 'Start with about 5 kg in a backpack or belt. Add 2.5 kg when every set is clean.' },
-  { name: 'Weighted ring pull-ups', reps: '3–5 reps', rest: '2–3 min', cue: 'Turn the rings out at the top. Use a weight you can control on every rep.' },
+  { name: 'Weighted pull-ups', reps: '3–5 reps', rest: '2–3 min', cue: 'On the bar, not rings: heavy sets need a stable base. Add 2.5 kg when every set is clean.' },
 ];
 
 const EMOM_CUE = 'Start a new set every minute for eight minutes. Tick each minute. Stop early if form drops.';
@@ -40,7 +40,7 @@ const VOLUME = [
   { name: 'Pull-up EMOM', sets: 8, dose: '8 min, half your max reps', rest: 'On the minute', cue: EMOM_CUE },
   { name: 'Pull-up EMOM', sets: 8, dose: '8 min, half your max reps', rest: 'On the minute', cue: EMOM_CUE },
   { name: 'Pull-up EMOM', sets: 10, dose: '10 min, 5 reps', rest: 'On the minute', cue: 'Ten minutes, five reps on the minute. Stop early if form drops.' },
-  { name: 'Weighted pull-up EMOM', sets: 10, dose: '10 min, 4 reps', rest: 'On the minute', cue: 'About 60% of your heavy weight. Stop early if form drops.' },
+  { name: 'Weighted ring pull-up EMOM', sets: 10, dose: '10 min, 4 reps', rest: 'On the minute', cue: 'On rings, with about half your bar weight: rings cost some load. Turn the rings out at the top. Stop early if form drops.' },
 ];
 
 const EXPLOSIVE = { name: 'Explosive pull-ups', reps: '3 reps', rest: '2 min', cue: 'Pull as fast as you can and aim for chest to bar. Rest fully. This is speed work, not fatigue work.' };

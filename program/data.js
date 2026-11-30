@@ -31,8 +31,8 @@ export const LADDERS = [
       { name: 'Eccentric pull-ups', moveUpWhen: 'One clean strict rep, or 5 × 3 eccentrics with a 5 s lowering.' },
       { name: 'Strict pull-ups, up to 5', moveUpWhen: 'A max of 6 strict reps.' },
       { name: 'Strict pull-ups, 6 to 9', moveUpWhen: 'A max of 10 strict reps.' },
-      { name: 'Strict pull-ups, 10 or more', moveUpWhen: '5 × 5 with 10 kg added.' },
-      { name: 'Weighted and ring pull-ups', moveUpWhen: 'You are here. Add weight slowly.' },
+      { name: 'Weighted pull-ups (bar)', moveUpWhen: '5 × 5 with 10 kg added.' },
+      { name: 'Heavy weighted pull-ups, ring volume', moveUpWhen: 'You are here. Add weight slowly.' },
     ],
   },
   {

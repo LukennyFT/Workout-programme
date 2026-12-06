@@ -94,7 +94,7 @@ const CUE = {
   rowsPalmsUp: 'Rings at waist height. Elbows tight to the ribs, curl the rings to your lower chest.',
   facePulls: 'Rings at head height. Pull toward your forehead with the elbows high.',
   curls: 'Stand tall with the elbows by your sides. Curl without swinging and take 2 s to lower.',
-  box: 'Jump onto a box and land quietly, then step down. Reset for every rep. Pick a height you can land softly.',
+  cmj: 'Dip quickly and jump as high as you can, swinging the arms. Land softly on the balls of the feet, sink into the landing and hold it for 2 s. Reset fully before the next rep.',
   broad: 'Jump for distance and hold the landing for 2 s. Walk back between reps.',
   squat: 'Bar on the upper back, feet shoulder-width. Brace, squat to at least parallel and stand up with a flat back.',
   rdl: 'Slight bend in the knees. Push the hips back with the bar close to the legs until the hamstrings stretch, then drive the hips forward. Keep the back flat.',
@@ -125,7 +125,7 @@ const PROGRESS = {
   'Ring rows, palms up': 'Walk the feet forward so the body is more horizontal.',
   'Ring face pulls': 'Lean back further while keeping the elbows high.',
   'Dumbbell biceps curls': 'Add 1–2 kg once every set reaches 12 reps.',
-  'Box jumps': 'Raise the box only when every landing is quiet. Keep the reps low.',
+  'Countermovement jumps': 'Reach higher on a wall mark. Keep the reps low and rest fully.',
   'Broad jumps': 'Try to beat your best distance on the first rep. Keep the reps low.',
   'Back squat': 'Add 5 kg once every set reaches 8 reps.',
   'Romanian deadlift': 'Add 5 kg once every set reaches 10 reps.',
@@ -152,7 +152,7 @@ const rowsFeet = (/** @type {number} */ s, reps = '8–10') => fx('Ring rows, fe
 const rowsPalmsUp = (/** @type {number} */ s) => fx('Ring rows, palms up', s, '10–12', '75 s', CUE.rowsPalmsUp);
 const facePulls = (/** @type {number} */ s) => fx('Ring face pulls', s, '12–15', '60 s', CUE.facePulls);
 const curls = (/** @type {number} */ s) => fx('Dumbbell biceps curls', s, '10–12', '60 s', CUE.curls);
-const boxJumps = (/** @type {number} */ s, reps = '4 reps') => fx('Box jumps', s, reps, '90 s', CUE.box);
+const cmj = (/** @type {number} */ s, reps = '4 reps') => fx('Countermovement jumps', s, reps, '90 s', CUE.cmj);
 const broad = (/** @type {number} */ s) => fx('Broad jumps', s, '3 reps', '90 s', CUE.broad);
 const backSquat = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Back squat', s, reps, '2–3 min', CUE.squat);
 const rdl = (/** @type {number} */ s) => fx('Romanian deadlift', s, '8–10', '2 min', CUE.rdl);
@@ -201,7 +201,7 @@ export const WEEKS = {
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
         minimum: 4,
         exercises: [
-          boxJumps(4), broad(3), backSquat(4, '5–8'), rdl(3), bss(3, '8–10 per leg'),
+          cmj(4), broad(3), backSquat(4, '5–8'), rdl(3), bss(3, '8–10 per leg'),
           ...paired(legCurl(3, '10–12'), calf(3)),
           ...paired(hipAbduction(3), hipAdduction(3)),
         ],
@@ -245,7 +245,7 @@ export const WEEKS = {
         name: 'Legs, power and push',
         time: '55 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, bodyweight squats 2 × 10, pogo hops 2 × 20.',
-        exercises: [boxJumps(3), backSquat(3, '6–8'), legCurl(3, '8–10'), ...paired(hipAbduction(2), hipAdduction(2)), mainPush(3), support(2, '20–30 s')],
+        exercises: [cmj(3), backSquat(3, '6–8'), legCurl(3, '8–10'), ...paired(hipAbduction(2), hipAdduction(2)), mainPush(3), support(2, '20–30 s')],
       },
       {
         name: 'Push, pull and core',
@@ -324,7 +324,7 @@ export const WEEKS = {
     facts: [['Sessions', '3'], ['Length', '30–35 min'], ['Effort', '3–4 reps in reserve']],
     notes: [
       'Keep positions and weights the same as the week before. Cut sets, not technique.',
-      'Use a low box and stop every jump well short of your best.',
+      'Keep the jumps easy and stop every one well short of your best.',
     ],
     sessions: [
       {
@@ -343,7 +343,7 @@ export const WEEKS = {
         name: 'Legs and push, easy',
         time: '45 min',
         warmUp: 'Ankle and hip circles for 2 min, glute bridges 2 × 12, ring support hold 2 × 15 s.',
-        exercises: [boxJumps(2, '3 reps'), backSquat(2, '5'), legCurl(2, '8'), ...paired(hipAbduction(2), hipAdduction(2)), mainPush(3), pushPlus(2, '10'), support(2, '20 s'), skull(2, '8'), calf(2)],
+        exercises: [cmj(2, '3 reps'), backSquat(2, '5'), legCurl(2, '8'), ...paired(hipAbduction(2), hipAdduction(2)), mainPush(3), pushPlus(2, '10'), support(2, '20 s'), skull(2, '8'), calf(2)],
       },
       {
         name: 'Skills and mobility',

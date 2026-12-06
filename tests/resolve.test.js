@@ -169,7 +169,7 @@ describe('week structure (rules that must survive)', () => {
     expect(ex.filter((e) => e.kind === 'ladder' && (e.variant === 'heavyPull' || e.variant === 'explosivePull'))).toHaveLength(2);
   });
   it('power sits first in standard sessions 2, 3 and 4', () => {
-    expect(WEEKS.standard.sessions[1].exercises[0]).toMatchObject({ name: 'Box jumps' });
+    expect(WEEKS.standard.sessions[1].exercises[0]).toMatchObject({ name: 'Countermovement jumps' });
     expect(WEEKS.standard.sessions[2].exercises[0]).toMatchObject({ name: 'Clap push-ups' });
     expect(WEEKS.standard.sessions[3].exercises[0]).toMatchObject({ kind: 'ladder', variant: 'explosivePull' });
   });
@@ -297,7 +297,7 @@ describe('leg days use weights, and nothing else moved', () => {
 
   it('standard legs day: power first, then squat, RDL, split squat, curl paired with calves, abductors paired with adductors', () => {
     expect(names('standard', 1)).toEqual([
-      'Box jumps', 'Broad jumps', 'Back squat', 'Romanian deadlift', 'Dumbbell Bulgarian split squat',
+      'Countermovement jumps', 'Broad jumps', 'Back squat', 'Romanian deadlift', 'Dumbbell Bulgarian split squat',
       'Lying or seated leg curl', 'Standing calf raise (loaded)', 'Hip abduction machine', 'Hip adduction machine',
     ]);
     const ex = resolveWeek('standard', lv(1, 2, 3)).sessions[1].exercises.map((e) => [e.name, e.dose, e.rest]);
@@ -315,7 +315,7 @@ describe('leg days use weights, and nothing else moved', () => {
       expect(names(k, si)).toContain('Hip adduction machine');
     }
     expect(names('nights', 0)).not.toContain('Hip abduction machine');
-    expect(names('lean', 1).slice(0, 5)).toEqual(['Box jumps', 'Back squat', 'Lying or seated leg curl', 'Hip abduction machine', 'Hip adduction machine']);
+    expect(names('lean', 1).slice(0, 5)).toEqual(['Countermovement jumps', 'Back squat', 'Lying or seated leg curl', 'Hip abduction machine', 'Hip adduction machine']);
   });
   it('pistol squats, ring hamstring curls and single-leg calf raises are gone everywhere', () => {
     for (const k of WEEK_ORDER) for (const s of resolveWeek(k, lv(1, 2, 3)).sessions) for (const e of s.exercises) {
@@ -410,5 +410,19 @@ describe('pull-up ladder: load on the bar first, rings for volume', () => {
     }
     expect(resolveWeek('standard', lv(1, 3, 3)).sessions[3].exercises[1].name).toBe('Pull-up EMOM');
     expect(resolveWeek('standard', lv(1, 4, 3)).sessions[3].exercises[1].name).toBe('Weighted ring pull-up EMOM');
+  });
+});
+
+describe('no box needed', () => {
+  it('countermovement jumps replace box jumps in the same slots, and nothing mentions a box', () => {
+    const first = (/** @type {import('../program/types').WeekKey} */ k) => resolveWeek(k, lv(1, 2, 3)).sessions[1].exercises[0];
+    expect(first('standard')).toMatchObject({ name: 'Countermovement jumps', dose: '4 × 4 reps', rest: '90 s' });
+    expect(first('lean')).toMatchObject({ name: 'Countermovement jumps', dose: '3 × 4 reps' });
+    expect(first('deload')).toMatchObject({ name: 'Countermovement jumps', dose: '2 × 3 reps' });
+    for (const k of WEEK_ORDER) {
+      const w = WEEKS[k];
+      const text = JSON.stringify([w.notes, w.sessions.map((x) => [x.warmUp, x.exercises])]);
+      expect(text).not.toMatch(/\bbox\b/i);
+    }
   });
 });

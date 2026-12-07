@@ -1,6 +1,6 @@
 // Offline support. Same-origin files are network-first (so edits show up), falling back to the cache offline.
 // Cross-origin files (React, fonts) are cache-first. Bump CACHE_VERSION if you ever need to force a clean start.
-const CACHE_VERSION = "ring-program-v2";
+const CACHE_VERSION = "ring-program-v3";
 
 const CORE_ASSETS = [
   "./",
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   "./storage-shim.js",
   "./vendor/htm.umd.js",
   "./program/data.js",
+  "./program/muscles.js",
   "./program/reference.js",
   "./program/resolve.js",
   "./program/state.js",
@@ -16,6 +17,7 @@ const CORE_ASSETS = [
   "./program/useProgram.js",
   "./ui/html.js",
   "./ui/App.js",
+  "./ui/bodyMap.js",
   "./ui/ring.css",
   "./manifest.webmanifest",
   "./icons/icon-192.png",

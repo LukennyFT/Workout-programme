@@ -129,3 +129,28 @@
 .skin-ring footer{margin-top:44px;font-size:.9rem;color:var(--muted)}
 .skin-ring .note summary::-webkit-details-marker{display:none}
 .skin-ring .ex-sub strong{color:var(--ink)}
+
+/* muscles worked */
+.skin-ring{--mus-main:#D7263D;--mus-sec:#2E6FE0;--bm-muscle:#D9DEE7;--bm-bone:#ECE8DF;--bm-tendon:#F3F5F8;--bm-skin:#F4E9DB;--bm-line:#7D889C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .skin-ring{--mus-main:#FF5A6E;--mus-sec:#5C93FF;--bm-muscle:#2A3552;--bm-bone:#3A4054;--bm-tendon:#323A50;--bm-skin:#3A3646;--bm-line:#8C97AE}}
+:root[data-theme="dark"] .skin-ring{--mus-main:#FF5A6E;--mus-sec:#5C93FF;--bm-muscle:#2A3552;--bm-bone:#3A4054;--bm-tendon:#323A50;--bm-skin:#3A3646;--bm-line:#8C97AE}
+.skin-ring .muscles{margin-top:10px}
+.skin-ring .muscles summary{list-style:none;cursor:pointer;font-size:.85rem;color:var(--muted);min-height:40px;display:flex;align-items:center;gap:8px}
+.skin-ring .mus-list{font-size:.9rem;color:var(--muted);margin:2px 0;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.skin-ring .mus-list strong{color:var(--ink)}
+.skin-ring .mus-list .key{width:10px;height:10px;border-radius:2px;flex:0 0 auto;align-self:center}
+.skin-ring .mus-list .key.p{background:var(--mus-main)}
+.skin-ring .mus-list .key.s{background:var(--mus-sec)}
+.skin-ring .bm-fig{margin:0}
+.skin-ring .bm-fig figcaption{font-size:.75rem;color:var(--muted);margin-bottom:4px}
+.skin-ring .bm-fig a{color:inherit}
+.skin-ring .bm{display:block;width:100%;max-width:520px;aspect-ratio:395/346;margin:10px 0 4px}
+.skin-ring .bm path{stroke:var(--bm-line);stroke-width:.3;stroke-linejoin:round}
+.skin-ring .bm .mu{fill:var(--bm-muscle)}
+.skin-ring .bm .bo{fill:var(--bm-bone)}
+.skin-ring .bm .te{fill:var(--bm-tendon)}
+.skin-ring .bm .sk{fill:var(--bm-skin)}
+.skin-ring .bm .ln{fill:none}
+.skin-ring .bm .ns{stroke:none}
+.skin-ring .bm.s-chest .m-chest,.skin-ring .bm.s-frontDelts .m-frontDelts,.skin-ring .bm.s-sideDelts .m-sideDelts,.skin-ring .bm.s-rearDelts .m-rearDelts,.skin-ring .bm.s-traps .m-traps,.skin-ring .bm.s-upperBack .m-upperBack,.skin-ring .bm.s-lats .m-lats,.skin-ring .bm.s-biceps .m-biceps,.skin-ring .bm.s-triceps .m-triceps,.skin-ring .bm.s-forearms .m-forearms,.skin-ring .bm.s-abs .m-abs,.skin-ring .bm.s-obliques .m-obliques,.skin-ring .bm.s-serratus .m-serratus,.skin-ring .bm.s-lowerBack .m-lowerBack,.skin-ring .bm.s-hipFlexors .m-hipFlexors,.skin-ring .bm.s-glutes .m-glutes,.skin-ring .bm.s-abductors .m-abductors,.skin-ring .bm.s-quads .m-quads,.skin-ring .bm.s-hamstrings .m-hamstrings,.skin-ring .bm.s-adductors .m-adductors,.skin-ring .bm.s-calves .m-calves{fill:var(--mus-sec)}
+.skin-ring .bm.p-chest .m-chest,.skin-ring .bm.p-frontDelts .m-frontDelts,.skin-ring .bm.p-sideDelts .m-sideDelts,.skin-ring .bm.p-rearDelts .m-rearDelts,.skin-ring .bm.p-traps .m-traps,.skin-ring .bm.p-upperBack .m-upperBack,.skin-ring .bm.p-lats .m-lats,.skin-ring .bm.p-biceps .m-biceps,.skin-ring .bm.p-triceps .m-triceps,.skin-ring .bm.p-forearms .m-forearms,.skin-ring .bm.p-abs .m-abs,.skin-ring .bm.p-obliques .m-obliques,.skin-ring .bm.p-serratus .m-serratus,.skin-ring .bm.p-lowerBack .m-lowerBack,.skin-ring .bm.p-hipFlexors .m-hipFlexors,.skin-ring .bm.p-glutes .m-glutes,.skin-ring .bm.p-abductors .m-abductors,.skin-ring .bm.p-quads .m-quads,.skin-ring .bm.p-hamstrings .m-hamstrings,.skin-ring .bm.p-adductors .m-adductors,.skin-ring .bm.p-calves .m-calves{fill:var(--mus-main)}

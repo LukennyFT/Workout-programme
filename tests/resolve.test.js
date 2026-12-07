@@ -249,10 +249,10 @@ describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
   it('the ladder note keeps the ring fallouts fallback', () => {
     expect(LADDERS.find((l) => l.key === 'roller')?.note).toBe('No roller to hand? Ring fallouts on your knees, 3 × 8–10, are the fallback.');
   });
-  it('standard week has 23 direct core sets; side planks replace hollow rocks on the pull-volume day', () => {
+  it('standard week has 15 direct core sets; side planks replace hollow rocks on the pull-volume day', () => {
     const core = /dragon|rollout|leg raises|hollow body rocks|side plank|L-sit/i;
     const sets = resolveWeek('standard', lv(1, 2, 3, 1)).sessions.flatMap((s) => s.exercises).filter((e) => core.test(e.name)).reduce((n, e) => n + e.sets, 0);
-    expect(sets).toBe(23);
+    expect(sets).toBe(15);
     expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Side plank')).toBe(true);
     expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Hollow body rocks')).toBe(false);
   });
@@ -285,9 +285,9 @@ describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
     expect(WEEKS.oncall.sessions[1].warmUp).not.toMatch(/Scapular push-ups/);
   });
   it('session lengths changed by the update', () => {
-    expect(WEEKS.standard.sessions.map((x) => x.time)).toEqual(['55 min', '60 min', '45 min', '55 min']);
+    expect(WEEKS.standard.sessions.map((x) => x.time)).toEqual(['60 min', '60 min', '45 min', '60 min']);
     expect([WEEKS.lean.sessions[2].time, WEEKS.deload.sessions[1].time]).toEqual(['60 min', '45 min']);
-    expect(WEEKS.standard.meta).toBe('4 sessions · 55 min');
+    expect(WEEKS.standard.meta).toBe('4 sessions · 45–60 min');
   });
 });
 
@@ -327,7 +327,7 @@ describe('leg days use weights, and nothing else moved', () => {
     expect(names('oncall', 1)).toContain('Dumbbell Bulgarian split squat');
   });
   it('pull and push days keep their ring exercises; only the curls moved to dumbbells', () => {
-    expect(names('standard', 0)).toEqual(['[heavyPull]', 'Ring rows, feet raised', '[dragonFlag]', 'Ring face pulls', 'Dumbbell biceps curls']);
+    expect(names('standard', 0)).toEqual(['[heavyPull]', 'Ring rows, feet raised', 'Ring push-ups, feet raised', '[dragonFlag]', 'Ring face pulls', 'Dumbbell lateral raises', 'Dumbbell biceps curls']);
     expect(names('standard', 2)).toContain('Ring skull crushers');
     expect(names('lean', 1).slice(5)).toEqual(['[mainPush]', 'Ring support hold, rings turned out']);
     expect(names('oncall', 1).slice(-1)).toEqual(['Ring L-sit or tuck-sit hold']);
@@ -339,8 +339,8 @@ describe('push and core day', () => {
   it('runs power, then the main push, with core before the triceps finisher', () => {
     const names = resolveWeek('standard', lv(1, 2, 3, 1)).sessions[2].exercises.map((e) => `${e.name} ${e.sets}`);
     expect(names).toEqual([
-      'Clap push-ups 3', 'Ring dips 4', 'Tuck dragon flag 3', 'Kneeling full-range rollouts 3',
-      'Ring push-up plus 2', 'Hanging leg raises 3', 'Ring skull crushers 2',
+      'Clap push-ups 3', 'Ring dips 4', 'Tuck dragon flag 2', 'Kneeling full-range rollouts 3',
+      'Ring push-up plus 2', 'Ring skull crushers 2', 'Dumbbell lateral raises 3',
     ]);
   });
   it('ring flys and the support-hold sets are gone from the push day; the support hold stays in its warm-up', () => {
@@ -370,11 +370,14 @@ describe('supersets, short-on-time and progression prompts', () => {
       'Hip abduction machine': 'Hip adduction machine', 'Hip adduction machine': 'Hip abduction machine',
     });
     const s1 = resolveWeek('standard', lv(1, 2, 3)).sessions[0].exercises;
-    expect(s1[3].pair).toBe('Dumbbell biceps curls');
-    expect(s1[4].pair).toBe('Ring face pulls');
+    expect(s1[1].pair).toBe('Ring push-ups, feet raised');
+    expect(s1[2].pair).toBe('Ring rows, feet raised');
+    expect(s1[4].pair).toBe('Dumbbell lateral raises');
+    expect(s1[5].pair).toBe('Ring face pulls');
+    expect(s1[6].pair).toBeUndefined();
   });
   it('every standard session and the long lean sessions name a minimum', () => {
-    expect(WEEKS.standard.sessions.map((x) => x.minimum)).toEqual([3, 4, 4, 4]);
+    expect(WEEKS.standard.sessions.map((x) => x.minimum)).toEqual([4, 4, 4, 5]);
     expect(WEEKS.lean.sessions[2].minimum).toBe(4);
     for (const k of /** @type {const} */ (['oncall', 'nights', 'deload'])) for (const x of WEEKS[k].sessions) expect(x.minimum).toBeUndefined();
   });
@@ -423,6 +426,37 @@ describe('no box needed', () => {
       const w = WEEKS[k];
       const text = JSON.stringify([w.notes, w.sessions.map((x) => [x.warmUp, x.exercises])]);
       expect(text).not.toMatch(/\bbox\b/i);
+    }
+  });
+});
+
+describe('hypertrophy pass on the standard week', () => {
+  const week = () => resolveWeek('standard', lv(1, 2, 3, 1)).sessions.flatMap((s) => s.exercises);
+  const setsOf = (/** @type {RegExp} */ re) => week().filter((e) => re.test(e.name)).reduce((n, e) => n + e.sets, 0);
+  it('chest, side shoulders, quads, hamstrings and calves get more direct sets', () => {
+    expect(setsOf(/^Ring dips$|^Ring push-ups, feet raised$/)).toBe(8);
+    expect(setsOf(/lateral raises/)).toBe(6);
+    expect(setsOf(/Back squat|Bulgarian|Leg press/)).toBe(10);
+    expect(setsOf(/Romanian|leg curl/i)).toBe(8);
+    expect(setsOf(/calf raise/)).toBe(6);
+  });
+  it('lateral raises are trained on two days, each paired with a different exercise', () => {
+    const s = resolveWeek('standard', lv(1, 2, 3, 1)).sessions;
+    expect(s[0].exercises.find((e) => e.name === 'Dumbbell lateral raises')?.pair).toBe('Ring face pulls');
+    expect(s[2].exercises.find((e) => e.name === 'Dumbbell lateral raises')?.pair).toBe('Ring skull crushers');
+  });
+  it('pull-volume day: pulling first, then the leg top-up, then core; L-sits gone', () => {
+    const n = resolveWeek('standard', lv(1, 2, 3, 1)).sessions[3].exercises.map((e) => `${e.name} ${e.sets}`);
+    expect(n).toEqual([
+      'Explosive pull-ups 4', 'Pull-up EMOM 8', 'Ring rows, palms up 3', 'Pike push-ups, feet raised 3', 'Leg press 3',
+      'Seated leg curl 2', 'Standing calf raise (loaded) 3', 'Tuck dragon flag 3', 'Side plank 3',
+    ]);
+    expect(WEEKS.standard.sessions[3].name).toBe('Pull volume and legs');
+  });
+  it('hanging leg raises are gone everywhere; L-sits stay in the lean, on-call and deload weeks', () => {
+    for (const k of WEEK_ORDER) expect(WEEKS[k].sessions.flatMap((s) => s.exercises).map((e) => (e.kind === 'fixed' ? e.name : ''))).not.toContain('Hanging leg raises');
+    for (const k of /** @type {const} */ (['lean', 'oncall', 'deload'])) {
+      expect(WEEKS[k].sessions.flatMap((s) => s.exercises).some((e) => e.kind === 'fixed' && e.name === 'Ring L-sit or tuck-sit hold'), k).toBe(true);
     }
   });
 });

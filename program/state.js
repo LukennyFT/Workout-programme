@@ -10,7 +10,7 @@ import { MAX_LEVEL } from './resolve.js';
 
 export const STORAGE_KEY = 'ring-program-v1';
 /** Bump when exercises are added, removed or reordered, and add a migration below. */
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 export const DEFAULT_LEVELS = /** @type {Levels} */ ({ df: 1, pu: 2, push: 3, roller: 1 });
 const MAX_NOTE = 2000;
 
@@ -110,6 +110,16 @@ const MIGRATIONS = [
       'standard|2': { 0: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 7: 6 },
       'standard|3': { 0: 0, 1: 1, 2: 2, 4: 4, 6: 6 },
       'lean|2': { 0: 0, 4: 1, 1: 2, 3: 3, 6: 4, 7: 5, 2: 6, 8: 7, 5: 8 },
+    },
+  },
+  {
+    // v6: hypertrophy pass on the standard week. Ring push-ups and lateral raises added to day 1, leg raises
+    // swapped for lateral raises on the push day, L-sits swapped for a leg top-up on the pull-volume day.
+    to: 6,
+    moves: {
+      'standard|0': { 0: 0, 1: 1, 2: 3, 3: 4, 4: 6 },
+      'standard|2': { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 6: 5 },
+      'standard|3': { 0: 0, 1: 1, 2: 2, 3: 3, 4: 7, 5: 8 },
     },
   },
 ];

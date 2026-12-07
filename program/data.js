@@ -103,12 +103,16 @@ const CUE = {
   abduct: 'Sit tall with the pads on the outside of the knees. Press out under control, pause for 1 s, then return slowly.',
   adduct: 'Sit tall with the pads on the inside of the knees. Squeeze in under control, pause for 1 s, then return slowly.',
   calf: 'Hold a dumbbell or use the machine. Full stretch at the bottom, pause for 1 s at the top, lower slowly.',
+  calfPause: 'Hold a dumbbell or use the machine. Lower slowly into a full stretch and pause there for 2 s before rising. The pause takes the bounce out.',
+  legPress: 'Feet shoulder-width in the middle of the platform. Lower until the knees are well bent without the lower back lifting off the pad, then press without locking the knees. Stop 1–2 reps short of failure.',
+  seatedCurl: 'Sit tall or lean slightly forward so the hamstrings are stretched. Curl under control and take 3 s to lower.',
+  ringPushUps: 'Rings a few centimetres off the floor, feet on a bench. Body straight, lower until the hands reach the chest, then press and turn the rings out at the top.',
+  lateral: 'Slight bend in the elbows, lean a touch forward. Raise to shoulder height leading with the elbows and take 2 s to lower. Keep it light and strict, no swinging.',
   support: 'Arms straight, rings by your hips, palms facing forward. Add 5 s each week.',
   pike: 'Hips high, head travels between the hands.',
   pushPlus: 'Rings low, feet on the floor. At the top, push the rings away until the shoulder blades spread apart and hold for 1 s.',
   skull: 'Rings at chest height, lean forward with the arms angled slightly overhead. Bend the elbows to bring the forehead toward the hands, 3 s down, then extend. If your elbows ache, drop this one first.',
   sidePlank: 'On your forearm with the elbow under the shoulder. Lift the hips so the body is straight from head to feet and do not let them sag. Hold, then switch sides.',
-  legRaise: 'No swing. Toes to bar if you can, otherwise knees to elbows.',
   hollow: 'Lower back pinned to the floor, ribs down.',
   lsit: 'Arms locked, shoulders pushed down. Tuck if the legs will not stay straight.',
   clap: 'Push up off the floor hard. Rest fully. Swap for fast push-ups if your wrists complain.',
@@ -134,11 +138,14 @@ const PROGRESS = {
   'Hip abduction machine': 'Add one plate once every set reaches 15 reps.',
   'Hip adduction machine': 'Add one plate once every set reaches 15 reps.',
   'Standing calf raise (loaded)': 'Add weight once every set reaches 15 reps.',
+  'Leg press': 'Add 10 kg once every set reaches 15 reps.',
+  'Seated leg curl': 'Add one plate once every set reaches 12 reps.',
+  'Ring push-ups, feet raised': 'Once every set reaches 12, wear a weight vest or have a plate placed on your back. Start at 5 kg.',
+  'Dumbbell lateral raises': 'Add 1–2 kg once every set reaches 20 reps.',
   'Ring support hold, rings turned out': 'Add 5 s each week up to 45 s.',
   'Pike push-ups, feet raised': 'Raise the feet higher, then move to ring pike push-ups.',
   'Ring push-up plus': 'Raise the feet on a bench once every set reaches 15 reps.',
   'Ring skull crushers': 'Lower the rings or step the feet back so you lean further.',
-  'Hanging leg raises': 'Once every set reaches 12 with no swing, straighten the legs, then work toward toes to bar.',
   'Hollow body rocks': 'Hold the arms and legs closer to the floor.',
   'Ring L-sit or tuck-sit hold': 'Straighten one leg, then both, as the tuck gets easy.',
   'Clap push-ups': 'Push higher off the floor. Keep the reps at 3 and rest fully.',
@@ -161,12 +168,16 @@ const legCurl = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Lyi
 const hipAbduction = (/** @type {number} */ s) => fx('Hip abduction machine', s, '12–15', '60 s', CUE.abduct);
 const hipAdduction = (/** @type {number} */ s) => fx('Hip adduction machine', s, '12–15', '60 s', CUE.adduct);
 const calf = (/** @type {number} */ s) => fx('Standing calf raise (loaded)', s, '10–15', '60 s', CUE.calf);
+const calfPause = (/** @type {number} */ s) => fx('Standing calf raise (loaded)', s, '10–15', '60 s', CUE.calfPause);
+const legPress = (/** @type {number} */ s) => fx('Leg press', s, '10–15', '2 min', CUE.legPress);
+const seatedCurl = (/** @type {number} */ s) => fx('Seated leg curl', s, '10–12', '60 s', CUE.seatedCurl);
+const ringPushUps = (/** @type {number} */ s) => fx('Ring push-ups, feet raised', s, '8–12', '90 s', CUE.ringPushUps);
+const lateral = (/** @type {number} */ s) => fx('Dumbbell lateral raises', s, '12–20', '60 s', CUE.lateral);
 const support = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Ring support hold, rings turned out', s, reps, '90 s', CUE.support);
 const pike = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Pike push-ups, feet raised', s, reps, '90 s', CUE.pike);
 const pushPlus = (/** @type {number} */ s, /** @type {string} */ reps) => fx('Ring push-up plus', s, reps, '60 s', CUE.pushPlus);
 const skull = (/** @type {number} */ s, reps = '10–12') => fx('Ring skull crushers', s, reps, '60 s', CUE.skull);
 const sidePlank = (/** @type {number} */ s) => fx('Side plank', s, '20–40 s per side', '45 s', CUE.sidePlank);
-const legRaise = (/** @type {number} */ s) => fx('Hanging leg raises', s, '8–12', '60 s', CUE.legRaise);
 const hollowRocks = (/** @type {number} */ s) => fx('Hollow body rocks', s, '15–20', '45 s', CUE.hollow);
 const lsit = (/** @type {number} */ s) => fx('Ring L-sit or tuck-sit hold', s, '10–20 s', '60 s', CUE.lsit);
 const clap = (/** @type {number} */ s) => fx('Clap push-ups', s, '3 reps', '90 s', CUE.clap);
@@ -177,12 +188,12 @@ export const WEEKS = {
   standard: {
     key: 'standard',
     name: 'Standard',
-    meta: '4 sessions · 55 min',
+    meta: '4 sessions · 45–60 min',
     whenToUse:
-      'Four free days, or three free days plus a short shift you can train around. This is the full program: pulling twice, legs and power once, pushing and core once, and dragon flag work three times.',
-    facts: [['Sessions', '4'], ['Length', 'About 55 min'], ['Effort', '2 reps in reserve']],
+      'Four free days, or three free days plus a short shift you can train around. This is the full program: pulling twice, pushing twice, legs twice (one full session and a shorter top-up), side shoulders twice and dragon flag work three times.',
+    facts: [['Sessions', '4'], ['Length', '45–60 min'], ['Effort', '2 reps in reserve']],
     notes: [
-      'Keep at least 48 hours between the two pull sessions.',
+      'Keep at least 48 hours between the two pull sessions, and between the legs session and the leg work on the pull-volume day.',
       'If you can only fit three of the four, use the lean week instead of dropping a random session.',
       'If your elbows start to ache, drop the skull crushers first.',
       'Short on time? Each session says which exercises to do first. Stop there rather than rushing the rest.',
@@ -190,10 +201,10 @@ export const WEEKS = {
     sessions: [
       {
         name: 'Pull strength and dragon flag',
-        time: '55 min',
+        time: '60 min',
         warmUp: 'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, hollow hold 2 × 20 s, then one light set of your first exercise.' + SCAP,
-        minimum: 3,
-        exercises: [heavyPull(5), rowsFeet(4), df(4), ...paired(facePulls(3), curls(3))],
+        minimum: 4,
+        exercises: [heavyPull(5), ...paired(rowsFeet(4), ringPushUps(4)), df(4), ...paired(facePulls(3), lateral(3)), curls(3)],
       },
       {
         name: 'Legs and power',
@@ -212,15 +223,19 @@ export const WEEKS = {
         warmUp: 'Shoulder circles, band or ring dislocates 2 × 10, ring support hold 2 × 15 s, push-ups 1 × 10.',
         minimum: 4,
         // Order matters: the moves you most want to progress come before the arms are tired.
-        exercises: [clap(3), mainPush(4), df(3), abRoller(3), pushPlus(2, '10–15'), legRaise(3), skull(2)],
+        exercises: [clap(3), mainPush(4), df(2), abRoller(3), pushPlus(2, '10–15'), ...paired(skull(2), lateral(3))],
       },
       {
-        name: 'Pull volume and explosive',
-        time: '55 min',
+        name: 'Pull volume and legs',
+        time: '60 min',
         warmUp: 'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, one light explosive rep.' + SCAP,
-        minimum: 4,
+        minimum: 5,
         // Pike push-ups live here so shoulders get a second, fresh pushing session each week.
-        exercises: [explosivePull(4), volumeBlock(), rowsPalmsUp(3), pike(3, '6–10'), df(3), sidePlank(3), lsit(4)],
+        // The leg top-up gives quads, hamstrings and calves a second weekly session; it comes after the pulling.
+        exercises: [
+          explosivePull(4), volumeBlock(), rowsPalmsUp(3), pike(3, '6–10'), legPress(3),
+          ...paired(seatedCurl(2), calfPause(3)), df(3), sidePlank(3),
+        ],
       },
     ],
   },

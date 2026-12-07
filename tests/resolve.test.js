@@ -249,10 +249,10 @@ describe('acceptance: roller, elbows, core volume, triceps, serratus', () => {
   it('the ladder note keeps the ring fallouts fallback', () => {
     expect(LADDERS.find((l) => l.key === 'roller')?.note).toBe('No roller to hand? Ring fallouts on your knees, 3 × 8–10, are the fallback.');
   });
-  it('standard week has 24 direct core sets; side planks replace hollow rocks on the pull-volume day', () => {
+  it('standard week has 23 direct core sets; side planks replace hollow rocks on the pull-volume day', () => {
     const core = /dragon|rollout|leg raises|hollow body rocks|side plank|L-sit/i;
     const sets = resolveWeek('standard', lv(1, 2, 3, 1)).sessions.flatMap((s) => s.exercises).filter((e) => core.test(e.name)).reduce((n, e) => n + e.sets, 0);
-    expect(sets).toBe(24);
+    expect(sets).toBe(23);
     expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Side plank')).toBe(true);
     expect(WEEKS.standard.sessions[3].exercises.some((e) => e.kind === 'fixed' && e.name === 'Hollow body rocks')).toBe(false);
   });

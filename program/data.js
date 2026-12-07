@@ -193,7 +193,7 @@ export const WEEKS = {
         time: '55 min',
         warmUp: 'Scapular pull-ups 2 × 8, dead hang 2 × 20 s, hollow hold 2 × 20 s, then one light set of your first exercise.' + SCAP,
         minimum: 3,
-        exercises: [heavyPull(5), rowsFeet(4), df(5), ...paired(facePulls(3), curls(3))],
+        exercises: [heavyPull(5), rowsFeet(4), df(4), ...paired(facePulls(3), curls(3))],
       },
       {
         name: 'Legs and power',
